@@ -1,0 +1,1107 @@
+\documentclass[11pt]{article}
+
+%% ===== PAGE GEOMETRY =====
+\usepackage[margin=1in, headheight=14pt]{geometry}
+
+%% ===== FONT (XeLaTeX) =====
+\usepackage{fontspec}
+\setmainfont{Helvetica Neue}
+\setsansfont{Helvetica Neue}
+
+%% ===== PREAMBLE (shared styling) =====
+\input{preamble}
+
+\begin{document}
+
+% ============================================================
+%  TITLE PAGE
+% ============================================================
+\thispagestyle{empty}
+
+% --- Banner: logos + title + subtitle, all TikZ-positioned ---
+\begin{tikzpicture}[remember picture, overlay]
+  % Background banner
+  \fill[titlebg] (current page.north west)
+                 rectangle ([yshift=-7.8cm]current page.north east);
+  % Gold accent stripe at banner bottom
+  \fill[gsocyellow] ([yshift=-7.8cm]current page.north west)
+                    rectangle ([yshift=-8.05cm]current page.north east);
+  % Logos
+  \node[anchor=north] at ([yshift=-1.1cm]current page.north) {%
+    \includegraphics[height=1.7cm]{figures/ml4sci_logo.png}%
+    \hspace{1.5cm}%
+    \includegraphics[height=1.7cm]{figures/gsoc_logo.pdf}%
+  };
+  % Title
+  \node[anchor=north] at ([yshift=-3.6cm]current page.north) {%
+    \color{white}\fontsize{22}{28}\selectfont
+    \textbf{Titans for Squared Amplitude Calculation}%
+  };
+  % Subtitle
+  \node[anchor=north] at ([yshift=-5.1cm]current page.north) {%
+    \color{white!75!titlebg}\large
+    Google Summer of Code 2026 \textbf{---} ML4Sci SYMBA Project%
+  };
+\end{tikzpicture}
+
+% Skip past the banner + gold stripe (8.05cm) from page top; text area starts at 1in=2.54cm
+\vspace*{5.7cm}
+\vspace{0.8cm}
+
+
+\begin{tcolorbox}[
+  colback=lightblue,
+  colframe=lightblue,
+  boxrule=0pt,
+  arc=4pt,
+  left=1.2em, right=1.2em,
+  top=0.8em, bottom=0.8em
+]
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{>{\bfseries\color{deepblue}}l l}
+Contributor        & Anmol Sen \\
+Email              & \href{mailto:senanmol24@gmail.com}{senanmol24@gmail.com}
+                     ~\textbf{/}~
+                     \href{mailto:f20221215@goa.bits-pilani.ac.in}{f20221215@goa.bits-pilani.ac.in} \\
+GitHub             & \href{https://github.com/evenindividual04}{github.com/evenindividual04} \\
+LinkedIn           & \href{https://www.linkedin.com/in/anmol-sen-bits}{linkedin.com/in/anmol-sen-bits} \\
+University         & BITS Pilani, K.K.\ Birla Goa Campus \\
+Degree Program     & B.E.\ Electrical \& Electronics + M.Sc.\ Physics \\
+Expected Graduation & 2027 \\
+Country            & India \\
+Timezone           & IST (UTC+5:30) \\
+Project Size       & Large --- 350 hours \\
+Evaluation Task   & \href{https://github.com/evenindividual04/gsoc2026-symba-titans}{github.com/evenindividual04/gsoc2026-symba-titans} \\
+Mentors            & Eric Reinhardt, Sergei Gleyzer, Marco Knipfer,
+                     Victor Baules, \\
+                   & Dinesh Ramakrishnan \\
+Organization       & ML4Sci (Machine Learning for Science) \\
+\end{tabular}
+\end{tcolorbox}
+
+\vspace{0.6cm}
+{\color{ml4sciblue}\noindent\rule{\linewidth}{1pt}}
+
+\clearpage
+
+% ============================================================
+%  TABLE OF CONTENTS
+% ============================================================
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+\clearpage
+
+% ============================================================
+%  SECTION 1 — ABSTRACT
+% ============================================================
+\section{Abstract}
+
+Computing squared Feynman amplitudes is a fundamental bottleneck in high-energy physics
+phenomenology. Traditional computer algebra systems such as FORM and FeynCalc scale poorly to
+complex multi-particle processes, motivating the exploration of neural sequence-to-sequence models
+as a faster alternative. This project proposes to develop and rigorously evaluate Titans
+architecture variants combined with the MIRAS design framework --- exploring alternative
+attentional biases (Huber loss, $L_p$ norms) and retention gates (KL divergence, $L_q$
+normalization) --- for predicting squared amplitudes from linear amplitudes on the SYMBA dataset.
+
+Building on my completed evaluation tasks (working implementation at
+\url{github.com/evenindividual04/gsoc2026-symba-titans}), where I achieved 88.89\% exact match on
+Quantum Electrodynamics (QED) and 83.33\% on Quantum Chromodynamics (QCD) using a Titans MAL architecture (+15.39\,pp token accuracy improvement over
+the baseline), I will extend this work in three directions: (1) implement MIRAS framework variants
+(Yaad, Moneta, Memora) that go beyond the L2 attentional bias used in standard MAL, (2) conduct
+systematic ablation studies comparing these variants across the MIRAS four-dimensional design space,
+and (3) explore architectural enhancements including RoPE positional encodings, confidence-calibrated selective prediction, and symbolic
+verification to push accuracy toward production-level reliability. My dual
+background in physics (M.Sc., Nuclear \& Particle Physics and QM coursework) and deep learning
+implementation (Titans MAL eval, SONAm research internship) positions me to bridge theory and
+execution in this project.
+
+% ============================================================
+%  SECTION 2 — BACKGROUND & MOTIVATION
+% ============================================================
+\section{Background \& Motivation}
+
+\subsection{The Squared Amplitude Problem}
+
+In quantum field theory, the cross section of a scattering process --- which provides a testable
+link between theory and experiment --- is computed from the squared amplitude $|M|^2$. Given a
+linear amplitude $M$ derived from Feynman diagrams, computing $|M|^2 = M \cdot M^*$ requires
+expanding products, simplifying Dirac algebra, and summing over polarization states. This symbolic
+computation grows combinatorially with the number of external particles and internal propagators.
+While Computer Algebra System (CAS) tools automate this, they remain computationally expensive,
+particularly for multi-loop or many-particle processes, creating a bottleneck for precision
+phenomenology at experiments such as CMS and ATLAS at the Large Hadron Collider (LHC).
+
+Accelerating this computation has direct experimental significance: precision predictions of
+Standard Model backgrounds are essential for discovering new physics at the LHC, where
+next-to-leading-order (NLO) calculations require evaluating thousands of squared amplitude terms
+per process. A neural model capable of predicting squared amplitudes with high fidelity could serve
+as a fast surrogate for the symbolic computation step, enabling rapid exploration of the vast space
+of possible scattering processes that currently remains computationally prohibitive.
+The original SYMBA work~\cite{symba2023} demonstrated that Transformer-based models can achieve
+97.4--99.0\% exact match on datasets of ${\sim}391{,}000$ amplitude pairs (251K QED + 140K QCD),
+establishing a performance ceiling that smaller-data evaluations have yet to reach --- motivating
+architectures that learn more efficiently from limited symbolic training data.
+
+\begin{tcolorbox}[colback=lightblue, colframe=deepblue, coltitle=white,
+  title={\small\textbf{The SYMBA Task: What the Model Learns}},
+  fonttitle=\bfseries\small]
+\small
+\textbf{Input:} Linear amplitude $\mathcal{M}$ (symbolic token sequence)\quad
+\textbf{Output:} Squared amplitude $|\mathcal{M}|^2 = \mathcal{M} \cdot \mathcal{M}^*$
+
+\medskip
+\begin{tabular}{@{}lrrl@{}}
+\textbf{Regime} & \textbf{Input tokens} & \textbf{Output tokens} & \textbf{Scale} \\
+\midrule
+QED (median) & 103 & 89 & Short sequences \\
+QED (max)    & 247 & 223 & \\
+QCD (median) & 246 & 214 & Long sequences \\
+QCD (max)    & \textbf{2,072} & \textbf{1,622} & $\mathbf{8\times}$ \textbf{longer than QED} \\
+\end{tabular}
+
+\medskip
+\footnotesize \textbf{Example:}\quad
+$\displaystyle \mathcal{M} = -\tfrac{1}{2}ie^2\gamma_{\mu\nu\rho}\cdots
+\;\longrightarrow\;
+|\mathcal{M}|^2 = \tfrac{1}{4}e^4(16m_e^2 m_\mu^2 + s_{12}\cdots)$
+\end{tcolorbox}
+
+\subsection{Neural Approaches to Symbolic Mathematics}
+
+Recent work has demonstrated that Transformer-based seq2seq models can learn symbolic mathematical
+operations, achieving over 95\% accuracy on integration tasks \cite{lample2019} and symbolic
+equation solving. Squared amplitude prediction presents three challenges absent from these prior tasks:
+
+\begin{itemize}
+  \item \textbf{Physics-specific notation:} Requires a custom 192-token vocabulary covering
+    Mandelstam variables, Dirac algebra, and coupling constants --- standard Byte Pair Encoding (BPE) tokenization fails.
+  \item \textbf{Extreme sequence length disparity:} QCD sequences reach 2,072 tokens vs.\ QED's
+    247-token maximum --- a $16\times$ gap that breaks fixed-context models.
+  \item \textbf{Exact structural correctness:} A single wrong token invalidates the entire
+    expression; the current best (Titans MAL) still fails on 1 in 6 QCD predictions.
+\end{itemize}
+
+The current Titans MAL achieves 83.33\% exact match
+on QCD, meaning 1 in 6 predicted expressions is wrong --- for a surrogate model used in
+phenomenology pipelines, this error rate is too high for production use, and the unexplored MIRAS
+design space is the most principled next step before architectural scaling. QED processes (Compton
+scattering, $e^+e^-$ annihilation, M\o{}ller scattering) are equally important for precision
+electroweak measurements at lepton colliders; achieving reliable accuracy on both physics regimes
+--- not just QCD --- is the fundamental benchmark target for any production-ready surrogate.
+
+\subsection{The Titans Architecture \& MIRAS Framework}
+
+Google's Titans architecture~\cite{titans2025} introduces three memory variants --- Memory as
+Context (MAC), Memory as Gating (MAG), and Memory as Layer (MAL) --- that augment standard
+Transformers~\cite{vaswani2017} with a deep neural long-term memory module. The MAL variant inserts
+a standalone multilayer perceptron (MLP) memory module between attention layers,
+using a ``surprise metric'' (the gradient of an L2 reconstruction loss) to selectively store
+information that violates the model's current expectations. This provides persistent state within
+each sequence that can capture long-range dependencies beyond the effective range of sinusoidal
+positional encodings. Critically, the Titans ablation study shows that removing the weight decay
+retention gate causes the single largest performance degradation ($+2.03$ perplexity points), with
+momentum removal second ($+1.97$\,pp)~\cite{titans2025} --- directly motivating the MIRAS design
+space's systematic exploration of alternative retention gate strategies.
+
+The MIRAS framework~\cite{miras2025,google2025titans} generalizes this approach, reconceptualizing Transformers,
+Titans, linear RNNs, and state-space models as associative memory modules defined by four design
+choices: (1)~\textbf{memory architecture} --- the structure that stores information (vector, matrix,
+or deep MLP); (2)~\textbf{attentional bias} --- the internal loss function determining what the
+memory prioritizes storing; (3)~\textbf{retention gate} --- the forgetting mechanism that balances
+learning new information against retaining past knowledge; and (4)~\textbf{memory learning
+algorithm} --- the optimization method used to update memory weights. The current Titans MAL uses
+L2 regression as its attentional bias and L2 weight decay as its retention gate. MIRAS demonstrates
+that alternative choices --- such as Huber loss (Yaad), $L_p$ norms (Moneta), and KL-divergence
+retention (Memora) --- yield models with different strengths across recall, outlier robustness, and
+long-context stability. The MIRAS paper reports that ``moving beyond L2 objectives yields
+task-specific improvements, with Yaad and Moneta achieving exceptional performance in
+recall-intensive scenarios''~\cite{miras2025} --- a property directly applicable to SYMBA, where
+exact token-by-token Mandelstam variable reproduction demands high recall fidelity. This
+design-space exploration is directly relevant to symbolic physics, where the optimal memory
+configuration is unknown and likely task-dependent. Furthermore, the Titans paper demonstrates
+97.4\% accuracy on 16K-token needle-in-haystack tasks where Mamba2 degrades to below
+5.4\%~\cite{titans2025}, providing concrete architectural motivation for Titans over state-space model (SSM)-based
+alternatives.
+
+\subsection{My Prior Work (Evaluation Tasks)}
+
+I have completed Tasks~1.2 (dataset preprocessing), 2 (baseline Transformer), and 3.4 (Titans MAL)
+of the ML4Sci SYMBA evaluation. Key results are summarized in Table~\ref{tab:results}; the
+main findings are:
+
+\begin{itemize}
+  \item \textbf{Physics-aware tokenizer:} A custom greedy longest-match tokenizer with 192 tokens
+    achieving zero unknown tokens across 294,174 tokens. Deterministic index normalization maps
+    arbitrary variable indices to canonical forms (IDX\_0--IDX\_119).
+
+  \item \textbf{Titans MAL} achieved the largest gain on QCD (+15.39\,pp token accuracy) with only
+    10.4\% parameter overhead. The $-5.56$\,pp QED exact match regression has overlapping 95\% CIs,
+    indicating it is not statistically significant at $\alpha=0.05$. This asymmetry is explained by
+    sequence length: memory augmentation addresses long-range dependency failures in QCD sequences
+    ($\leq 2{,}072$ tokens) but adds overhead without benefit for QED's short sequences
+    ($\leq 247$ tokens), which standard attention already handles near-perfectly.
+
+  \item \textbf{Error analysis:} 62.5\% of baseline QCD failures are length errors --- precisely
+    the failure mode that memory augmentation addresses, and 60\% are structural errors where
+    alternative attentional biases may improve pattern retention.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\rowcolors{2}{lightblue}{white}
+\begin{tabular}{>{\bfseries}l c c c c r}
+\toprule
+\rowcolor{tablehead}
+\textbf{Model} & \textbf{QED Exact} & \textbf{QED Token} & \textbf{QCD Exact} & \textbf{QCD Token} & \textbf{Params} \\
+\midrule
+Baseline Transformer    & 88.89\% & 97.41\% & 79.17\% & 81.67\% & 1.44M \\
+Titans MAL              & 83.33\% & 97.34\% & 83.33\% & 97.06\% & 1.59M (+10.4\%) \\
+Yaad / Moneta / Memora  & TBD     & TBD     & TBD     & TBD     & ${\approx}1.59$M \\
+\bottomrule
+\end{tabular}
+\caption{Evaluation task results (completed). The QCD results show +15.39\,pp token accuracy gain
+with only 10.4\% parameter overhead; the QED exact match regression ($-5.56$\,pp) has overlapping
+95\% CIs and is not statistically significant at $\alpha=0.05$, while QED token accuracy is
+essentially flat ($-0.07$\,pp). This asymmetry motivates MIRAS design-space exploration.}
+\label{tab:results}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{>{\bfseries}l c p{7cm}}
+\toprule
+\rowcolor{tablehead}
+\textbf{Error Type} & \textbf{Frequency} & \textbf{Notes} \\
+\midrule
+QCD --- Length errors     & 62.5\% of QCD failures & Memory augmentation directly addresses by maintaining in-sequence state \\
+QCD --- Structural errors & 60\% of QCD failures   & Target for alternative attentional biases (Huber, $L_p$) \\
+QED --- Coefficient errors & dominant QED failure  & Model predicts correct $e$-coupling power but wrong numerical prefactor
+                                                      (e.g., $\tfrac{1}{2}e^4$ predicted vs.\ $\tfrac{1}{4}e^4$ ground truth) ---
+                                                      Feynman rule combinatorics not fully learned \\
+\bottomrule
+\end{tabular}
+\caption{Error taxonomy from baseline and MAL evaluation.}
+\label{tab:errors}
+\end{table}
+
+ML4Sci's SYMBA programme has systematically explored increasingly capable architectures over
+multiple GSoC cycles: vanilla Transformers~\cite{symba2023}, BART and Longformer encoder-decoder
+models (Anand), S-KANformers replacing standard FFN activations with SineKAN layers (Bhalerao,
+GSoC 2024), Sym-KAN and TP-Transformer variants (Mishra), a hybrid Mamba--Transformer
+encoder-decoder trained on expanded electroweak datasets at NERSC (Naidu), and a standalone Mamba
+SSM (Maral, GSoC 2025). Later cycles used MARTY-generated datasets with up to ${\sim}88{,}000$
+training samples --- substantially larger than the original 594-sample 2-to-2 SYMBA
+benchmark~\cite{symba2023} used in my evaluation tasks; accuracy figures across cycles are
+therefore not directly comparable. Notably, Maral (2025) implemented a Mamba architecture to
+address long-context limitations but left full training and benchmarking as future work.
+Independently, the Titans paper demonstrates that Titans outperforms Mamba2 by up to
+$18$--$97{\times}$ on 16K-context needle-in-haystack tasks (97.4\% vs.\ ${<}5.4\%$)~\cite{titans2025},
+providing strong architectural motivation for the Titans MAL approach over completing Mamba training.
+No prior SYMBA work has explored the MIRAS design space: prior contributors varied the model
+architecture (KANformer activations, Mamba SSM, hybrid encoder-decoder) but never treated
+attentional bias and retention gate choices as independent experimental variables. This proposal is
+the first to make those design dimensions the primary research question --- with a working
+Titans MAL implementation already validated on the dataset as the starting point, rather than as
+a deliverable.
+
+All code, data, and trained models are available at
+\url{github.com/evenindividual04/gsoc2026-symba-titans} for full reproducibility.
+
+\subsection{Personal Motivation}
+
+My Nuclear \& Particle Physics course (PHY F343) introduced me to Feynman diagrams and the
+combinatorial explosion of amplitude calculations. My research internship at SONAm Lab ---
+training neural networks on physical systems --- reinforced that ML can accelerate computations
+where analytical methods hit hard walls. The SYMBA baseline still leaves 16--20\% exact match
+errors on QCD, and closing that gap through principled memory design is what this project is about.
+
+% ============================================================
+%  SECTION 3 — PROPOSED WORK
+% ============================================================
+\section{Proposed Work}
+
+\subsection{Phase 1: MIRAS Framework Variants for Encoder-Decoder Seq2Seq}
+
+The core deliverable of this project is implementing and evaluating MIRAS framework variants
+adapted for the encoder-decoder architecture used in squared amplitude prediction. My completed
+Titans MAL represents one specific point in the MIRAS design space: a 2-layer MLP memory with L2
+attentional bias (surprise = reconstruction error), L2 retention gate (momentum-smoothed weight
+decay), and gradient descent with momentum. The MIRAS paper demonstrates that exploring alternative
+design choices yields models with varying strengths across different task types. This project will
+implement three variants. While the Titans paper also introduces MAC (Memory as Context) and MAG
+(Memory as Gate) as alternative structural integration strategies, MAL is fixed as the structural
+choice here for two reasons: it was already implemented and validated in the evaluation tasks,
+providing a reliable baseline, and fixing the structural integration isolates the effect of
+attentional bias and retention gate choices as the sole experimental variables --- varying structure
+and internal design simultaneously would conflate two independent axes of the design space.
+
+\medskip
+\noindent\textbf{Full pipeline:} Input expression → physics-aware tokenizer (192 tokens, greedy
+longest-match) → encoder (3-layer Transformer) → MIRAS memory-augmented decoder (3 layers, memory
+module between self-attention and cross-attention) → greedy decode → predicted squared
+amplitude.
+
+\medskip
+\noindent\textbf{Yaad (Huber loss attentional bias) --- ${\approx}15$\,hrs implementation.}
+
+\smallskip
+\noindent\textit{Mechanism:} Transitions from L2 to L1 for errors exceeding threshold $\delta$, preventing
+outlier-driven memory destabilization.\\
+\textit{SYMBA target:} Extreme-length QCD samples ($>1500$ tokens) that produce disproportionate
+reconstruction errors; near-zero surprise on short QED may recover the $-5.56$\,pp regression.
+
+\smallskip
+The current MAL uses L2 reconstruction error as its surprise metric:
+$\mathit{surprise} = \|M(k) - v\|^2$. L2 is sensitive to outliers --- a single token with
+anomalously large reconstruction error can dominate the memory update, potentially overwriting
+useful stored patterns. Yaad replaces this with Huber loss, which behaves like L2 for small errors
+but transitions to L1 (linear) for errors exceeding a learned, input-dependent threshold $\delta$,
+effectively switching off memory updates for QED's regular short tokens and potentially recovering
+the $-5.56$\,pp exact match regression while preserving the QCD gains.
+
+\medskip
+\noindent\textbf{Moneta ($L_p$ norm attentional bias with $L_q$ retention gate) --- ${\approx}20$\,hrs
+implementation.}
+
+\smallskip
+\noindent\textit{Mechanism:} $L_p$ norm ($p\approx3$) sharpens discrimination between expected/surprising
+tokens; $L_q$ normalization prevents unbounded memory growth.\\
+\textit{SYMBA target:} The MIRAS paper identifies Moneta as achieving exceptional performance in
+recall-intensive scenarios~\cite{miras2025} --- precisely the capability required for exact
+Mandelstam variable term reproduction, where a single wrong token invalidates the entire QCD
+expression.
+
+\smallskip
+Moneta generalizes the surprise metric to
+$\|M(k) - v\|_p^p$ with $(p,q) = (3,4)$~\cite{miras2025}, paired with an $L_q$ retention gate
+that normalizes memory weights after each update. The $L_p$ norm provides sharper discrimination
+between ``expected'' and ``surprising'' tokens than L2, while the $L_q$ normalization prevents
+unbounded memory growth.
+
+\medskip
+\noindent\textbf{Memora (KL divergence retention gate) --- ${\approx}15$\,hrs implementation.}
+
+\smallskip
+\noindent\textit{Mechanism:} Softmax-constrained memory weights behave like probability distributions,
+enabling controlled updates and hard resets.\\
+\textit{SYMBA target:} Better QED--QCD trade-off by avoiding overwriting stable QED representations
+during QCD-heavy training.
+
+Memora keeps L2 attentional bias but replaces the retention gate with KL divergence over a probability simplex:
+$W_t = \mathrm{Softmax}(\alpha \cdot \log(W_{t-1}) - \eta \nabla\ell_2)$. Memory weights are
+constrained to behave like probability distributions, ensuring controlled, stable updates and
+enabling hard resets when memory entries become irrelevant. This property may help when
+transitioning between structurally different processes during training --- for example, between
+short QED-like subexpressions and long QCD chains within a single model. The KL-constrained
+conservative updates may also avoid overwriting the stable token representations that make the
+baseline excel on QED, potentially achieving a better QED--QCD trade-off than standard MAL's
+unconstrained L2 decay.
+
+All three variants will use the same 2-layer MLP memory architecture and decoder insertion point
+(between self-attention and cross-attention) established in my MAL implementation, changing only
+the attentional bias and retention gate. This controlled experimental design isolates the effect of
+each MIRAS design choice on symbolic physics performance.
+
+
+\begin{table}[H]
+\centering
+\small
+\rowcolors{2}{lightblue}{white}
+\begin{tabular}{>{\bfseries}l l l c}
+\toprule
+\rowcolor{tablehead}
+\textbf{Configuration} & \textbf{Attentional Bias} & \textbf{Retention Gate} & \textbf{Status} \\
+\midrule
+Baseline Transformer & None                  & None              & Done (eval task) \\
+Titans MAL           & L2 (surprise)         & L2 weight decay   & Done (eval task) \\
+Yaad                 & Huber loss            & L2 weight decay   & Proposed \\
+Moneta               & $L_p$ norm ($(p,q)=(3,4)$) & $L_q$ normalization & Proposed \\
+Memora               & L2 (surprise)         & KL divergence     & Proposed \\
+\bottomrule
+\end{tabular}
+\caption{Five experimental configurations in the MIRAS design space. Only attentional bias and
+retention gate vary; the MLP memory architecture and decoder insertion point are fixed across all
+memory-augmented configurations.}
+\label{tab:configs}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/miras_decoder}
+  \caption{Architecture of the MIRAS-augmented Transformer decoder. A surprise-driven memory
+    module (light blue) processes the self-attention output via an attentional bias (surprise
+    metric) and a retention gate (weight update), producing a memory context that biases
+    subsequent cross-attention. MIRAS is inserted in each of the three decoder layers;
+    the Memory MLP architecture ($d_{\mathrm{mem}}=64$, 2 layers) is fixed across all variants.}
+  \label{fig:decoderarch}
+\end{figure}
+
+\textbf{MIRAS Memory Update:} Where $B$ = batch size, $T$ = sequence length,
+$d$ = model dimension (128), $d_{\mathrm{mem}}$ = memory dimension (64).
+
+\begin{algorithm}[H]
+\caption{MIRAS Memory Module (Generalized)}
+\small
+\begin{algorithmic}[1]
+\Require Hidden state $h \in \mathbb{R}^{B \times T \times d}$, memory weights $W_1, W_2$
+\Require $\texttt{attentional\_bias} \in \{\text{L2},\ \text{Huber},\ L_p\}$
+\Require $\texttt{retention\_gate} \in \{\text{L2\_decay},\ \text{KL\_divergence},\ L_q\text{\_norm}\}$
+\Ensure Memory-augmented hidden state $h'$
+\State \Comment{Forward pass (read) --- identical across all variants}
+\State $z \leftarrow \mathrm{GELU}(h\,W_1)$ \Comment{$\mathbb{R}^{B \times T \times d_{\mathrm{mem}}}$}
+\State $m_{\mathrm{out}} \leftarrow z\,W_2$ \Comment{$\mathbb{R}^{B \times T \times d}$}
+\State $v \leftarrow \mathrm{detach}(h)$ \Comment{target, stop-gradient}
+\State \Comment{Compute surprise via chosen attentional bias}
+\If{L2}
+    \State $\mathit{surprise} \leftarrow \|m_{\mathrm{out}} - v\|^2 \;/\; (BT)$
+\ElsIf{Huber}
+    \State $\delta \leftarrow f_\theta(h)$;\quad $e \leftarrow \|m_{\mathrm{out}} - v\|$
+    \State $\mathit{surprise} \leftarrow (e \le \delta)\cdot e^2 + (e > \delta)\cdot\delta(2e - \delta)$
+\ElsIf{$L_p$}
+    \State $\mathit{surprise} \leftarrow \|m_{\mathrm{out}} - v\|_p^p \;/\; (BT)$
+\EndIf
+\State $\nabla W_1,\, \nabla W_2 \leftarrow \partial\,\mathit{surprise}/\partial W_1,\;\partial\,\mathit{surprise}/\partial W_2$
+\State \Comment{Apply chosen retention gate}
+\If{L2\_decay}
+    \State $W \leftarrow \alpha W - \eta_{\mathrm{mem}}\,\nabla W$
+\ElsIf{$L_q$\_norm}
+    \State $A \leftarrow \alpha W - \eta_{\mathrm{mem}}\,\nabla W$;\quad $W \leftarrow A \;/\; \|A\|_q$
+\ElsIf{KL\_div}
+    \State $W \leftarrow \mathrm{Softmax}\!\left(\alpha \log W - \eta_{\mathrm{mem}}\,\nabla W\right)$
+\EndIf
+\State \Comment{Gated residual fusion}
+\State $h' \leftarrow h + \tanh(\alpha_{\mathrm{gate}}) \cdot m_{\mathrm{out}}$
+\State \Return $h'$
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\textit{Time complexity:
+$\mathcal{O}(B \cdot T \cdot d \cdot d_{\mathrm{mem}})$ per forward pass --- identical asymptotic
+cost to a single linear layer, adding $<5$\,ms per decoder step on GPU.}
+
+Beyond the 2-to-2 benchmark, mentors will provide 2-to-3 and 2-to-4 scattering process datasets
+during the project. Higher-multiplicity processes are dramatically more complex: 2-to-3 processes
+involve ${\sim}25$ Feynman diagrams (vs.\ 4 for 2-to-2) producing ${\sim}625$ interference terms
+in the squared amplitude, while 2-to-4 processes involve ${\sim}220$ diagrams with
+${\sim}48{,}400$ interference terms. The resulting expressions are substantially longer
+(2-to-3 sequences reach 350+ tokens in prior SYMBA work). This complexity scaling makes MIRAS
+memory augmentation increasingly critical: the memory module's ability to track long-range
+dependencies within a single expression should yield larger gains on these longer, more complex
+outputs than on the 2-to-2 benchmark.
+
+\subsection{Phase 2: Systematic Architecture Comparison}
+
+With Titans MAL (established) and the three MIRAS variants implemented, I will conduct a rigorous
+benchmark across all configurations plus the baseline Transformer on both QED and QCD datasets:
+
+\begin{itemize}
+  \item Baseline Transformer (no memory augmentation) --- established in evaluation tasks
+  \item Titans MAL (L2 attentional bias, L2 retention) --- established in evaluation tasks
+  \item Yaad variant (Huber attentional bias, L2 retention) --- new implementation
+  \item Moneta variant ($L_p$ attentional bias, $L_q$ retention) --- new implementation
+  \item Memora variant (L2 attentional bias, KL retention) --- new implementation
+\end{itemize}
+
+Each configuration uses identical model dimensions ($d_{\mathrm{model}}=128$, 3+3 layers,
+$d_{\mathrm{mem}}=64$) and training protocols (with curriculum ordering: QED sequences first for initial convergence, then QCD for long-sequence adaptation), varying only the memory module's attentional bias
+and retention gate. Evaluation metrics include exact match accuracy, token-level accuracy, physics
+validity metrics (balanced parentheses, valid Mandelstam variables), analytical consistency checks
+against known tree-level results (e.g., $e^+e^- \to \mu^+\mu^-$: $|\mathcal{M}|^2 = e^4(1+\cos^2\!\theta)$,
+verifiable from first principles independent of the dataset), and bootstrap confidence intervals. This directly addresses the project's expected result of ``quantifying the performance
+of various Titans model frameworks using ablation studies.''
+
+The benchmark has a dual objective: \textbf{(1) for QCD}, improve exact match beyond the 83.33\%
+MAL baseline; \textbf{(2) for QED}, recover the $-5.56$\,pp exact match regression while keeping
+token accuracy flat --- ideally identifying a MIRAS variant that achieves both simultaneously. A
+key research question this benchmark answers: does any MIRAS design choice recover QED performance
+while maintaining QCD gains?
+
+\subsection{Phase 3: Ablation Studies \& Hyperparameter Optimization}
+
+Building on the ablation framework from my evaluation work, I will systematically study:
+
+\medskip
+\noindent\textbf{Core ablations} (all configurations):
+\begin{itemize}
+  \item Effect of attentional bias choice across sequence length regimes (short QED vs.\ long QCD)
+  \item Retention gate strength --- varying momentum $\alpha$ and comparing decay strategies
+  \item Memory depth --- 2-layer vs.\ 3-layer MLP (MIRAS paper shows depth is crucial for
+    long-context performance)
+\end{itemize}
+
+\medskip
+\noindent\textbf{Variant-specific tuning:}
+\begin{itemize}
+  \item Huber threshold $\delta$ for Yaad: fixed vs.\ learned vs.\ input-dependent
+  \item $L_p$ exponent for Moneta: $p \in \{1.5, 2, 3, 4\}$ (as explored in the MIRAS paper)
+\end{itemize}
+
+\medskip
+\noindent\textbf{Physics-specific analysis:}
+\begin{itemize}
+  \item Interaction between MIRAS design choices and positional encoding schemes
+  \item Coupling constant coefficient accuracy on QED --- tracking whether MIRAS variants reduce
+    the $e^2$ coefficient errors (e.g., $\tfrac{1}{2}e^4$ predicted vs.\ $\tfrac{1}{4}e^4$
+    ground truth) identified in the evaluation baseline
+\end{itemize}
+
+\subsection{Technical Challenges \& Mitigation}
+
+\noindent\textbf{Challenge 1: Training instability with non-L2 attentional biases}
+
+\smallskip
+\noindent\textit{Probability: Medium $|$ Impact: High $|$ Buffer: Week~3 QED-first strategy}
+
+\noindent The $L_p$ norm (Moneta) and Huber loss (Yaad) have different gradient landscapes than L2 ---
+$L_p$ with $p>2$ amplifies large errors while Huber clips them. Both may require different memory
+learning rates ($\eta_{\mathrm{mem}}$) than the 0.005 tuned for L2 in my MAL evaluation.
+
+\noindent\textit{Mitigation:} Start from the MAL-tuned hyperparameters and perform a focused learning rate
+sweep ($\eta_{\mathrm{mem}} \in \{0.001, 0.005, 0.01, 0.05\}$) for each variant on QED first
+(faster convergence, 150 epochs vs.\ 750). If a variant fails to converge, fall back to the
+working L2 configuration and document the negative result.
+
+\medskip
+\noindent\textbf{Challenge 2: Memora softmax constraint causing vanishing memory}
+
+\smallskip
+\noindent\textit{Probability: Medium $|$ Impact: Medium $|$ Buffer: Temperature scaling fallback}
+
+\noindent The KL-divergence retention gate forces memory weights through a softmax, which may compress weight
+magnitudes and reduce the memory module's expressiveness for long QCD sequences.
+
+\noindent\textit{Mitigation:} Monitor the effective rank of memory weight matrices during training. If rank
+collapse is detected (rank $< d_{\mathrm{mem}}/4$), apply temperature scaling to the softmax
+($W_t = \mathrm{Softmax}(\tau \cdot (\alpha \log W_{t-1} - \eta\nabla\ell_2))$) with $\tau > 1$.
+
+\medskip
+\noindent\textbf{Challenge 3: Small dataset overfitting with additional hyperparameters}
+
+\smallskip
+\noindent\textit{Probability: High $|$ Impact: Medium $|$ Buffer: Paper-guided fixed values}
+
+\noindent Each MIRAS variant introduces 1--2 new hyperparameters ($\delta$ for Yaad, $p$ for Moneta,
+$\tau$ for Memora) on a dataset of only 594 samples (288 QED + 187 QCD training in the 2-to-2 benchmark).
+
+\noindent\textit{Mitigation:} Fix variant-specific hyperparameters using guidance from the MIRAS paper's
+ablation results ($p\approx3$ for Moneta, Huber $\delta$ as input-dependent) rather than tuning
+on the small dataset. Reserve grid search budget for shared parameters
+($\eta_{\mathrm{mem}}$, $\alpha$, $d_{\mathrm{mem}}$) that affect all variants equally.
+
+\medskip
+\noindent\textbf{Challenge 4: Evaluation uncertainty with small test sets}
+
+\smallskip
+\noindent\textit{Probability: Certain $|$ Impact: Low $|$ Buffer: Bootstrap CIs + cross-validation}
+
+\noindent With only 36 QED and 24 QCD test samples, a single additional correct/incorrect prediction shifts
+exact match by 2.8\% (QED) or 4.2\% (QCD).
+
+\noindent\textit{Mitigation:} Report all results with bootstrap 95\% confidence intervals (1000 resamples),
+as established in my evaluation work. Additionally, implement 5-fold cross-validation for the
+final best configuration to obtain more robust performance estimates.
+
+\medskip
+\noindent\textbf{Challenge 5: Free GPU session limits}
+
+\smallskip
+\noindent\textit{Probability: Medium $|$ Impact: Medium $|$ Buffer: Checkpoint-based resumable training}
+
+\noindent Training on free Colab (session-limited T4) and Kaggle (T4/P100, 30\,hrs/week quota) means long
+QCD runs (750 epochs) cannot complete in a single session.
+
+\noindent\textit{Mitigation:} All training loops save checkpoints every 50 epochs and resume automatically.
+QCD sequences (max 2,072 tokens) require batch size 1--2 on a free T4 GPU (16\,GB); gradient
+accumulation (effective batch~8) maintains stable training dynamics without exceeding memory limits.
+Development and validation on 2-to-2 datasets will proceed entirely on Colab/Kaggle. Mentors
+aim to provide additional compute resources once the implementation is ready for large-scale
+training on 2-to-3 and 2-to-4 datasets; if these are not available, checkpoint-based resumable
+training on Colab/Kaggle remains sufficient for all core deliverables (D1--D4).
+
+\subsection{Phase 4: Architectural Enhancements}
+
+To push beyond the 83.33\% baseline established in my evaluation work, I will explore several
+targeted improvements:
+
+\begin{itemize}
+  \item \textbf{Rotary Positional Embeddings (RoPE)~\cite{rope2024}:} Replace sinusoidal encodings
+    with RoPE, which encodes relative position directly in attention computations and has shown
+    superior extrapolation to longer sequences than those seen during training.
+
+  \item \textbf{Scaling to higher-multiplicity datasets:} Apply the best-performing MIRAS
+    configuration to 2-to-3 and 2-to-4 scattering process datasets (confirmed by mentors for
+    provision during the project), testing whether memory augmentation gains increase with the
+    longer sequences and higher combinatorial complexity of higher-multiplicity processes.
+
+  \item \textbf{Symbolic verification pipeline:} Integrate a lightweight CAS check (via SymPy)
+    to verify predicted expressions against ground truth, enabling automatic detection of
+    semantically correct predictions that differ only in term ordering. This directly addresses
+    the verification bottleneck identified in prior SYMBA work.
+
+  \item \textbf{Confidence-aware selective prediction:} Train a lightweight auxiliary
+    head on decoder hidden states to estimate per-prediction confidence, enabling
+    selective verification: only predictions exceeding a calibrated threshold are
+    sent to the SymPy verification pipeline, dramatically reducing verification
+    cost. Calibrate using conformal prediction~\cite{angelopoulos2023} to provide
+    distribution-free coverage guarantees on the small test sets.
+\end{itemize}
+
+\subsection{Phase 5: Documentation \& Reporting}
+
+Throughout the project, I will maintain comprehensive documentation including weekly progress blog
+posts, well-documented code with docstrings and type hints, a final technical report formatted for
+the ML4PS (Machine Learning for the Physical Sciences) workshop at NeurIPS, and all experimental
+notebooks for full reproducibility.
+
+\subsection{Implementation Standards}
+
+\noindent\textbf{Technology stack:} Python 3.11, PyTorch 2.x (CUDA 12.1 on Colab/Kaggle T4/P100), NumPy
+1.26, SymPy 1.12, pytest 8.x, Weights \& Biases for experiment tracking.
+
+\medskip
+\noindent\textbf{Testing:} Unit tests (pytest) for each MIRAS variant's forward pass, loss computation, and
+retention gate update. Target: $>80\%$ line coverage. Integration tests verify end-to-end training
+loop convergence on a 10-sample toy dataset before full runs.
+
+\medskip
+\noindent\textbf{Code review:} All features developed on feature branches; PRs opened against main for
+mentor review before merging. GitHub Actions CI runs the test suite on each push.
+
+\medskip
+\noindent\textbf{Documentation:} All public functions have NumPy-style docstrings with type hints.
+Module-level README for each component explains design choices.
+
+\subsection{Expected Research Outcomes}
+
+This project produces three types of contribution to the scientific community:
+
+\noindent\textbf{Empirical:} The first systematic benchmark of MIRAS design-space variants on symbolic
+physics tasks. Prior work evaluates MIRAS on standard NLP benchmarks; applying it to exact-match
+symbolic mathematics with physics constraints (Mandelstam variables, Dirac algebra tokens)
+constitutes a novel evaluation domain.
+
+\medskip
+\noindent\textbf{Methodological:} A reusable, modular MIRAS encoder-decoder framework applicable beyond
+SYMBA to other symbolic physics tasks (loop integrals, polylogarithm
+simplification~\cite{polylog2023}, electroweak amplitude prediction).
+The framework's swappable attentional bias and retention gate modules will allow future ML4Sci
+contributors to evaluate new memory designs without reimplementing the training pipeline.
+
+\medskip
+\noindent\textbf{Community impact:} For phenomenology groups at LHC experiments, a reliable
+squared amplitude surrogate --- even one deployed selectively for exploratory estimates --- reduces
+dependence on the computationally expensive CAS workflows (FORM, FeynCalc) identified as a
+bottleneck in Section~2.1, enabling rapid pre-screening of amplitude complexity before committing
+cluster time to full symbolic evaluation. For the broader ML-for-science community, the complete
+open release (training data, model weights, evaluation notebooks, and reproduction instructions)
+establishes a concrete reference benchmark for future architectures targeting symbolic physics ---
+one that is qualitatively different from standard NLP benchmarks because every output token must be
+exactly correct and physics validity is a hard constraint, not a soft metric. Three Jupyter notebook
+tutorials (tokenization, training a MIRAS variant, evaluating results) lower the entry barrier for
+contributors without prior familiarity with the MIRAS framework, making the work extensible by
+future ML4Sci participants without deep prerequisite knowledge.
+
+\medskip
+\noindent\textbf{Publication:} Results are targeted for submission to ML4PS (Machine Learning and the
+Physical Sciences) at NeurIPS, co-authored with mentors, documenting the benchmark methodology
+and best-performing configuration.
+
+% ============================================================
+%  SECTION 4 — DELIVERABLES
+% ============================================================
+\section{Deliverables}
+
+\subsection*{Required Deliverables (Must-Have)}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{c >{\bfseries}p{3cm} p{5.2cm} p{3.5cm}}
+\toprule
+\rowcolor{tablehead}
+\textbf{ID} & \textbf{Deliverable} & \textbf{Acceptance Criteria} & \textbf{Completion Indicator} \\
+\midrule
+D1 & MIRAS variants (Yaad, Moneta, Memora) & Working codebase with modular attentional bias and retention gate, passing unit tests & PR merged to main \\
+D2 & Comprehensive benchmark & Results table with exact match, token accuracy, 95\% CI for all 5 configurations on QED and QCD & W\&B run shared with mentors \\
+D3 & Ablation study across MIRAS design space & Systematic evaluation over bias type, gate type, $L_p$ exponent, Huber threshold, memory depth & Results notebook committed \\
+D4 & RoPE integration + evaluation & Performance comparison vs.\ sinusoidal baseline on long QCD sequences & PR merged to main \\
+D5 & Technical report (workshop-ready) & 10--15 page report suitable for ML4PS or similar venue & arXiv preprint or workshop submission \\
+D6 & Clean, reproducible codebase & GitHub repo with README, environment files, step-by-step reproduction instructions & Final release tag \\
+\bottomrule
+\end{tabular}
+\caption{Required deliverables with acceptance criteria.}
+\label{tab:deliverables}
+\end{table}
+
+\subsection*{Stretch Deliverables (Nice-to-Have)}
+\begin{itemize}
+  \item Data augmentation exploiting algebraic commutativity of addition to generate equivalent
+    training pairs (e.g., $a+b = b+a$), increasing effective dataset size --- requires integration
+    across preprocessing, postprocessing, and loss functions
+  \item Memory activation visualization and interpretability analysis
+\end{itemize}
+
+\subsection*{Documentation Deliverables (Mandatory per ML4Sci requirements)}
+\begin{itemize}
+  \item 12 weekly blog posts published on the ML4Sci student blog throughout the coding period
+  \item Comprehensive GitHub README with environment setup, reproduction instructions, and result tables
+  \item 2--3 Jupyter notebook tutorials covering: (1) tokenization + dataset, (2) training a MIRAS
+    variant, (3) evaluating and visualizing results
+  \item Inline code documentation (NumPy-style docstrings, type hints) on all public APIs
+  \item Post-GSoC roadmap document: next steps for electroweak extension, higher tree-level
+    evaluation, and integration with future SYMBA pipelines
+\end{itemize}
+
+% ============================================================
+%  SECTION 5 — TIMELINE
+% ============================================================
+\section{Timeline (350 Hours)}
+
+\noindent The chart below gives a visual overview of the 12-week coding period;
+community bonding (May 1--24, pre-coding) and detailed week-by-week tasks follow.
+
+\medskip
+\begin{figure}[H]
+\centering
+\begin{ganttchart}[
+  hgrid,
+  vgrid={*{5}{dotted}, {dashed, draw=ml4sciblue!60, line width=0.8pt}, *{6}{dotted}},
+  bar height=0.65,
+  bar top shift=0.175,
+  title height=1,
+  title label font=\small\bfseries,
+  bar label font=\small,
+  milestone label font=\small\bfseries,
+  bar/.append style={fill=deepblue!70, rounded corners=2pt},
+  milestone/.append style={fill=gsocyellow, shape=diamond, inner sep=3pt},
+  x unit=0.78cm,
+  y unit chart=0.52cm,
+  y unit title=0.6cm,
+  canvas/.append style={draw=gray!30}
+]{1}{12}
+
+\gantttitle{\textbf{Week}}{12} \\
+\gantttitlelist{1,...,12}{1} \\
+
+\ganttbar[bar/.append style={fill=deepblue!75}]
+  {Ph.1 \ MIRAS Variants (W1--3)}{1}{3} \\
+
+\ganttbar[bar/.append style={fill=deepblue!75}]
+  {Ph.2 \ Training \& Benchmark (W4--6)}{4}{6} \\
+
+\ganttmilestone{Midterm Eval.}{6} \\
+
+\ganttbar[bar/.append style={fill=deepblue!75}]
+  {Ph.3 \ Ablations \& RoPE (W7--9)}{7}{9} \\
+
+\ganttbar[bar/.append style={fill=deepblue!75}]
+  {Ph.4 \ Scaling \& Verification (W10--11)}{10}{11} \\
+
+\ganttbar[bar/.append style={fill=deepblue!50}]
+  {Ph.5 \ Report \& Wrap-up (W12)}{12}{12} \\
+
+\ganttmilestone{Final Eval.}{12}
+
+\end{ganttchart}
+\caption{12-week coding period overview. Diamond markers = evaluation checkpoints;
+  navy bars = core deliverables (D1--D6).}
+\label{fig:gantt}
+\end{figure}
+
+\noindent\textbf{Community Bonding (May 1--24)} \hfill \textit{$\approx$20 hours}
+
+\begin{itemize}
+  \item Deep-dive into MIRAS framework paper~\cite{miras2025}; study the four design choices
+    (attentional bias, retention gate, memory architecture, learning algorithm) and the
+    Yaad/Moneta/Memora implementations
+  \item Comprehensive codebase walkthrough with mentors; agree on which MIRAS variants to
+    prioritize and experiment protocols (initial contact established March 1--6, 2026 via
+    ml4-sci@cern.ch; evaluation notebooks fixed per mentor guidance from Eric Reinhardt)
+  \item Coordinate with mentors on 2-to-3 and 2-to-4 scattering process datasets (confirmed
+    to be provided during the project, with substantially more data and longer sequences than
+    the 2-to-2 SYMBA benchmark used in evaluation tasks); begin adapting tokenizer and training
+    pipeline for the increased sequence lengths once datasets are available
+  \item Set up development environment on Colab (T4) and Kaggle (T4/P100, 30\,hrs/week) for
+    2-to-2 and 2-to-3 QED testing; mentors aim to provide additional compute resources
+    once the implementation is complete and ready for large-scale training runs.
+    Reproduce existing baselines end-to-end on Colab/Kaggle
+  \item Set up ML4Sci student blog account; publish introduction post before Week 1
+  \item Set up shared experiment tracking (Weights \& Biases); establish weekly meeting cadence
+  \item Design modular MIRAS memory interface for encoder-decoder architecture; produce design
+    document for mentor review
+\end{itemize}
+
+\noindent\textit{Deliverable: Approved design document for modular MIRAS memory integration}
+
+\bigskip
+\noindent\textbf{Weeks 1--3 (May 25 -- Jun 14): MIRAS Variant Implementation} \hfill \textit{$\approx$75 hours}
+
+\begin{itemize}
+  \item Week 1: Implement Yaad variant --- Huber loss attentional bias with input-dependent
+    threshold $\delta$, integrated into existing MAL decoder insertion point; write unit tests
+    validating forward pass shapes and gradient flow
+  \item Week 2: Implement Moneta variant --- $L_p$ norm attentional bias and $L_q$ retention gate;
+    implement Memora variant --- KL divergence retention gate with softmax-constrained memory
+    updates; verify all three variants share the modular MIRAS interface from design doc
+  \item Week 3: Integration testing across all variants; debugging; initial training runs on QED
+    (faster convergence for rapid iteration); publish first progress blog post
+\end{itemize}
+
+\noindent\textit{Deliverable: All three MIRAS variants passing unit tests; initial QED training curves}
+
+\bigskip
+\noindent\textbf{Weeks 4--6 (Jun 15 -- Jul 5): Training \& Benchmark} \hfill \textit{$\approx$75 hours}
+
+\begin{itemize}
+  \item Week 4: Full training of all MIRAS variants on both QED and QCD using curriculum
+    ordering (QED first, then QCD); 750 epochs QCD, QED to convergence; log all runs to W\&B
+  \item Week 5: Begin ablation on $L_p$ exponent ($p \in \{1.5, 2, 3, 4\}$) and Huber threshold;
+    analyze which variant performs best on short (QED) vs.\ long (QCD) sequences; identify
+    early convergence patterns
+  \item Week 6: Complete five-configuration benchmark with bootstrap CIs; generate comparison
+    tables and training curves for D2; prepare midterm evaluation materials; write midterm blog
+    post with benchmark visualization
+\end{itemize}
+
+\noindent\textit{Deliverable: Complete benchmark results for all 5 configurations on QED and QCD with bootstrap CIs}
+
+\bigskip
+\noindent\textbf{Midterm Evaluation (Jul 6--10)}
+
+\begin{itemize}
+  \item Submit benchmark results, working MIRAS code, and midterm blog post
+  \item At this point: D1 (MIRAS variants) and D2 (benchmark) should be complete or near-complete
+\end{itemize}
+
+\noindent\textit{Deliverable: D1, D2 substantially complete; midterm report to mentors}
+
+\bigskip
+\noindent\textbf{Weeks 7--9 (Jul 11 -- Jul 31): Ablation Studies \& RoPE} \hfill \textit{$\approx$75 hours}
+
+\begin{itemize}
+  \item Week 7: Systematic ablation study --- vary memory depth (2 vs.\ 3 layers), retention gate
+    strength ($\alpha$ sweep), and attentional bias interactions; log all configurations to W\&B
+    for mentor review
+  \item Week 8: Implement RoPE positional encodings; retrain best MIRAS configuration with RoPE;
+    compare long-sequence QCD extrapolation behavior; publish blog post with ablation + RoPE
+    comparison plots
+  \item Week 9: Implement symbolic verification pipeline (SymPy-based CAS check for expression
+    equivalence) and confidence-calibrated selective prediction head; re-evaluate all prior
+    predictions with combined pipeline; begin adapting tokenizer for 2-to-3 dataset structure
+\end{itemize}
+
+\noindent\textit{Deliverable: D3 (ablation study) and D4 (RoPE integration) complete}
+
+\bigskip
+\noindent\textbf{Weeks 10--11 (Aug 1 -- Aug 14): Higher-Multiplicity Scaling \& Polish} \hfill \textit{$\approx$65 hours}
+
+\begin{itemize}
+  \item Week 10: Scale best MIRAS configuration to 2-to-3 dataset; adapt tokenizer for longer
+    sequences; evaluate whether memory augmentation gains increase with higher combinatorial
+    complexity; run confidence-calibrated verification on 2-to-3 predictions
+  \item Week 11: Begin 2-to-4 evaluation if datasets and compute are available; code cleanup,
+    documentation, comprehensive README; prepare all experiment notebooks for reproducibility
+\end{itemize}
+
+\noindent\textit{Deliverable: 2-to-3 benchmark results; clean codebase (D6); 2-to-4 results if feasible}
+
+\bigskip
+\noindent\textbf{Week 12 (Aug 15 -- Aug 24): Final Report \& Wrap-Up} \hfill \textit{$\approx$40 hours}
+
+\begin{itemize}
+  \item Write final technical report (D5) --- structure, results, analysis, future work
+  \item Final code review with mentors; merge all branches; tag release
+  \item Prepare final evaluation; write concluding blog post; submit final work product
+\end{itemize}
+
+\noindent\textit{Deliverable: D5 (technical report), D6 (final codebase), final evaluation submitted}
+
+\medskip
+\noindent\textbf{Buffer time:} The timeline includes approximately 1 week of buffer distributed
+across phases. If any phase runs ahead of schedule, stretch goals will be prioritized. If behind
+schedule, stretch deliverables will be deferred to post-GSoC.
+
+\subsection*{Availability \& Commitments}
+
+BITS Pilani Goa's semester ends on approximately May 15, 2026 --- a 10-day gap before the coding
+period begins May 25 with zero overlap. I have no internship, part-time job, or travel commitments
+during the coding window (May 25 -- August 24). The SONAm Lab research internship concludes before
+the coding period begins.
+
+\textbf{Compensation Plan:} The first two weeks (May 25 -- June 7) will be used to build a 1-week
+buffer by working 45 hours/week, so that any unexpected delay in Weeks 3--6 does not jeopardize
+the midterm deliverables.
+
+\subsection*{Communication Plan}
+\begin{itemize}
+  \item \textbf{Daily:} Push commits to GitHub with descriptive messages; check Gitter (ML4Sci primary channel) for mentor messages and respond within 24 hours.
+  \item \textbf{Weekly:} Publish a progress blog post (mandatory per ML4Sci requirements) documenting what was accomplished, challenges encountered, and plans for the following week. Attend one scheduled video call with mentors: proposed Mondays 10:00 AM IST (09:30 UTC / 03:30 AM CST), or async via Gitter if scheduling is difficult given timezone differences.
+  \item \textbf{At Milestones (Weeks 3, 6, 9, 12):} Prepare a brief demo or code walkthrough for mentors showing the current state of deliverables. Share benchmark results as they become available via shared experiment tracking (Weights \& Biases).
+\end{itemize}
+
+
+\medskip
+\noindent\textbf{Feedback Integration:} Maintain an open issue tracker on GitHub for mentor feedback;
+address review comments within 48 hours of receipt.
+
+% ============================================================
+%  SECTION 6 — ABOUT ME
+% ============================================================
+\section{About Me}
+
+\subsection{Academic Background}
+
+I am a dual-degree student at BITS Pilani --- Goa Campus, pursuing B.E.\ in Electrical \&
+Electronics Engineering and M.Sc.\ in Physics. This interdisciplinary background uniquely positions
+me at the intersection of theoretical physics and computational implementation. My physics training
+covers quantum mechanics (QM I \& II), nuclear \& particle physics (where I first encountered
+Feynman diagrams and scattering amplitudes), statistical mechanics, and computational physics,
+while my engineering coursework covers signal processing, optimization, and embedded systems ---
+skills directly applicable to efficient model implementation.
+
+\subsection{Technical Skills}
+
+All tools central to this project are ones I have used extensively in recent work;
+the table below summarises the relevant skills and their concrete evidence.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{>{\bfseries}l c p{7cm}}
+\toprule
+\rowcolor{tablehead}
+\textbf{Skill} & \textbf{Level (1--6)} & \textbf{Evidence} \\
+\midrule
+Python / PyTorch          & 5 & Titans MAL, SONAm internship (3.7$\times$ speedup optimization), Face Sentinel \\
+Encoder-Decoder Transformers & 5 & SYMBA eval (1.44M param model), hybrid CNN--ViT deepfake detection \\
+Physics (Particle / QM)   & 4 & Nuclear \& Particle Physics (PHY F343), QM I \& II (PHY F242, PHY F311),
+                                  Computational Physics (PHY F313), Quantum Information \& Computing (BITS F386) \\
+Ablation Study Design     & 5 & SONAm internship (geometry vs.\ optical features), SYMBA eval (error analysis) \\
+Scientific Computing      & 4 & Trajectory simulator optimization, bootstrap CIs, Kolmogorov-Smirnov validation \\
+Git / Reproducibility     & 5 & Eval repo with full README, environment files, step-by-step instructions \\
+\bottomrule
+\end{tabular}
+\caption{Technical skill summary.}
+\label{tab:skills}
+\end{table}
+
+Taken together, these skills cover the full stack required for this project: model
+implementation in PyTorch, principled experimental design, and reproducible scientific reporting.
+
+The evaluation tasks for this project required implementing a Titans MAL architecture and
+benchmarking it on the SYMBA dataset. My completed implementation (Section~2.4) provides a tested
+codebase that the proposed MIRAS variants will directly extend --- the memory module insertion
+point, training loop, tokenizer, and evaluation pipeline are already functional and documented.
+
+\subsection{Relevant Project Work}
+
+\begin{itemize}
+  \item \textbf{SYMBA Titans Evaluation (Feb 2026):} Completed all three evaluation tasks for this
+    project --- physics-aware tokenizer, baseline Transformer, and Titans MAL. Produced a 43-page
+    technical report with comprehensive results, ablation studies, and error analysis. Repository:
+    \url{github.com/evenindividual04/gsoc2026-symba-titans}
+
+  \item \textbf{Research Intern --- Deep Learning for Anomalous Diffusion (Aug 2025--Present):}
+    Designed and trained 5 neural network architectures (3-layer MLP to gradient reversal
+    adversarial models) for trajectory classification at BITS Pilani's SONAm Lab, achieving
+    88.96\% macro-F1 on a balanced 3-class dataset of 37,500 synthetic trajectories. Conducted
+    ablation studies isolating geometry vs.\ optical features and optimized trajectory simulators
+    with a 3.7$\times$ speedup validated via Kolmogorov-Smirnov tests. This work directly
+    parallels the SYMBA methodology: physics-motivated feature selection, ablation-driven
+    architecture comparison, and scientific validity testing. \textit{Research code is unpublished
+    (manuscript in preparation).}
+
+  \item \textbf{Face Sentinel: CNN--ViT Deepfake Detection (June--July 2025):} Engineered two
+    detection models --- EfficientNet with SE \& CBAM attention and a hybrid CNN--ViT --- achieving
+    92.74\% accuracy and 0.9787 AUC on Celeb-DF v2, surpassing ICPR 2020 baselines by 3.6\%. The
+    hybrid architecture required implementing and tuning cross-attention between local CNN features
+    and global ViT representations, directly transferable to the encoder-decoder cross-attention
+    mechanics in the SYMBA Transformer. Repository:
+    \url{github.com/evenindividual04/face-sentinel}
+\end{itemize}
+
+\subsection{Logistics}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{>{\bfseries}p{3cm} p{10cm}}
+\toprule
+Time Availability  & 35--40 hours/week (summer break, no other commitments) \\
+Time Zone          & IST (UTC+5:30) --- $\approx$1.5--2 hours business-hour overlap with US Central mentors
+                     (IST 6--8 PM = CST 6:30--8:30 AM); weekly calls scheduled in this window \\
+Communication      & Email (daily), Gitter (ML4Sci primary channel, active), video calls (weekly with mentors) \\
+Hardware           & Apple M3 (local dev + CPU testing) + Google Colab free tier (T4 GPU)
+                     + Kaggle notebooks (T4/P100, 30\,hrs/week) for development and core
+                     deliverables; mentors aim to arrange additional compute for large-scale
+                     training on 2-to-3/2-to-4 datasets \\
+Conflicts          & None anticipated during the coding period (May--August) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Open Source \& Community}
+
+Published \textbf{IssueOps v1} on GitHub Marketplace (Dec 2025) --- an AI-powered GitHub issue
+triage platform built with Python, Docker, and GitHub Actions. This represents production
+open-source deployment experience and demonstrates familiarity with the GitHub ecosystem used by
+all ML4Sci projects. Repository: \url{github.com/evenindividual04/issueops}
+
+Engaged with ML4Sci mentors via ml4-sci@cern.ch since March 1, 2026. Received feedback from
+Eric Reinhardt (mentor) confirming that MIRAS integration is the correct direction for the
+proposal and that 2-to-3 and 2-to-4 scattering process datasets are planned for the project,
+scaling beyond the 2-to-2 benchmark; evaluation notebook issues resolved per mentor guidance
+(March 6, 2026).
+
+\subsection{Publications \& Research Output}
+
+No peer-reviewed publications to date. The SYMBA evaluation produced a 43-page technical report
+(available in the evaluation repository) demonstrating research-level writing and analysis
+capability. The SONAm Lab internship is ongoing with potential for publication. The GSoC project
+itself targets ML4PS (NeurIPS workshop) submission, co-authored with mentors.
+
+% ============================================================
+%  SECTION 7 — POST-GSoC PLANS
+% ============================================================
+\section{Post-GSoC Plans}
+
+My engagement with the SYMBA project and ML4Sci community will extend well beyond the GSoC coding
+period:
+
+\begin{itemize}
+  \item \textbf{Publication:} Prepare and submit a paper to a suitable venue (ML4PS at NeurIPS,
+    or similar workshop), co-authored with mentors, presenting the MIRAS variant results and the
+    systematic design-space exploration for symbolic physics.
+
+  \item \textbf{Codebase maintenance:} Continue maintaining the repository, addressing issues, and
+    supporting future contributors building on this work.
+
+  \item \textbf{Extension to new physics:} Evaluate models on electroweak and Higgs production
+    processes; explore higher tree levels (10--15) for out-of-distribution generalization.
+
+  \item \textbf{Mentorship:} Support future GSoC applicants working on SYMBA-related projects by
+    sharing documentation, lessons learned, and best practices.
+
+  \item \textbf{Long-term research:} This work aligns with my academic trajectory in physics + ML.
+    I aim to continue contributing to neural symbolic computation research, potentially through a
+    graduate research program.
+\end{itemize}
+
+% ============================================================
+%  AI USAGE DISCLOSURE
+% ============================================================
+\medskip
+\noindent\textbf{AI Usage Disclosure:} \textit{I wrote this proposal. AI tools (Claude) assisted
+with grammar, formatting, and LaTeX typesetting. All technical content --- results, architecture
+descriptions, algorithmic pseudocode, and experimental design --- was written and verified by me.}
+
+% ============================================================
+%  REFERENCES
+% ============================================================
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

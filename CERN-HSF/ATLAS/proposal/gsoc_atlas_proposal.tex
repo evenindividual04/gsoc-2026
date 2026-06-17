@@ -1,0 +1,950 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm,headheight=14pt]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}     % better fonts on Overleaf; comment out if compiling locally without texlive-full
+\usepackage{microtype}   % same note as above
+\usepackage{hyperref}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[most]{tcolorbox}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usetikzlibrary{calc,shapes.geometric,arrows.meta,positioning}
+\usepackage{pgfgantt}
+\definecolor{goldaccent}{HTML}{F0B900}
+
+\definecolor{accent}{HTML}{1A5276}
+\definecolor{lightbg}{HTML}{EBF5FB}
+\definecolor{codebg}{HTML}{F4F6F7}
+\definecolor{codeborder}{HTML}{D5DBDB}
+\definecolor{linkblue}{HTML}{2471A3}
+\definecolor{darktext}{HTML}{2D2D2D}
+\definecolor{codetext}{HTML}{2C3E50}
+\definecolor{redflag}{HTML}{CC0000}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=linkblue,citecolor=accent}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textsc{\small\color{accent}AI-Accelerated TileCal Reconstruction}}
+\rhead{\small\color{gray}GSoC 2026 \textbar{} CERN-HSF / ATLAS}
+\lfoot{\small\color{gray}Anmol Sen \textbar{} BITS Pilani Goa}
+\rfoot{\small\color{gray}Page \thepage}
+\renewcommand{\headrule}{{\color{accent}\hrule width\headwidth height\headrulewidth}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrule}{{\color{accent}\hrule width\headwidth height\footrulewidth}}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{}{0em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{}{0em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{accent}}{}{0em}{}
+
+\lstdefinestyle{pycode}{
+  language=Python,
+  backgroundcolor=\color{codebg},
+  basicstyle=\small\ttfamily\color{codetext},
+  keywordstyle=\bfseries\color{accent},
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{linkblue},
+  frame=single,
+  rulecolor=\color{codeborder},
+  framesep=4pt,
+  xleftmargin=8pt,
+  xrightmargin=8pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=4,
+  aboveskip=8pt,
+  belowskip=8pt,
+}
+\lstset{style=pycode}
+
+\newtcolorbox{infobox}[1][]{
+  colback=lightbg, colframe=accent, boxrule=0.5pt,
+  fonttitle=\bfseries, title=#1,
+  arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+}
+
+\newcommand{\todo}[1]{\textcolor{redflag}{\textbf{[TODO: #1]}}}
+
+\begin{document}
+
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % Banner background (accent blue, 8.5cm)
+  \fill[accent] (current page.north west) rectangle
+    ([yshift=-8.5cm]current page.north east);
+  % Gold accent stripe at banner bottom
+  \fill[goldaccent] ([yshift=-8.5cm]current page.north west) rectangle
+    ([yshift=-8.75cm]current page.north east);
+  % Logos — centered row, with padding from top
+  \node[anchor=north] at ([yshift=-1.3cm]current page.north) {%
+    \IfFileExists{figures/gsoc_logo.png}{\includegraphics[height=2.3cm]{figures/gsoc_logo.png}}{}%
+    \hspace{1.5cm}%
+    \IfFileExists{figures/cern-logo.png}{\includegraphics[height=2.3cm]{figures/cern-logo.png}}{}%
+    \hspace{1.5cm}%
+    \IfFileExists{figures/atlas_logo.png}{\includegraphics[height=2.3cm]{figures/atlas_logo.png}}{}%
+  };
+  % Title — centered, large white text, with gap below logos
+  \node[anchor=north, text=white, font=\fontsize{18}{24}\selectfont\bfseries,
+        text width=15.5cm, align=center]
+    at ([yshift=-4.3cm]current page.north)
+    {AI-Accelerated Reconstruction for the\\ATLAS Tile Calorimeter at the HL-LHC};
+  % Subtitle
+  \node[anchor=north, text=goldaccent, font=\large\bfseries]
+    at ([yshift=-7.1cm]current page.north)
+    {Google Summer of Code 2026 \textbf{---} CERN-HSF / ATLAS};
+\end{tikzpicture}
+
+\vspace*{6.6cm}
+
+\vspace{1.2cm}
+
+\begin{tcolorbox}[colback=lightbg, colframe=accent, boxrule=0.6pt,
+  arc=3pt, left=14pt, right=14pt, top=12pt, bottom=12pt]
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{ll}
+\textbf{Contributor}        & Anmol Sen \\
+\textbf{Email}              & \href{mailto:f20221215@goa.bits-pilani.ac.in}{f20221215@goa.bits-pilani.ac.in}
+                              ~\textbf{/}~
+                              \href{mailto:senanmol24@gmail.com}{senanmol24@gmail.com} \\
+\textbf{GitHub}             & \href{https://github.com/evenindividual04}{github.com/evenindividual04} \\
+\textbf{LinkedIn}           & \href{https://linkedin.com/in/anmol-sen-bits}{linkedin.com/in/anmol-sen-bits} \\
+\textbf{University}         & BITS Pilani, K.K.\ Birla Goa Campus \\
+\textbf{Degree Program}     & B.E.\ Electrical \& Electronics + M.Sc.\ Physics (Dual Degree) \\
+\textbf{Expected Graduation}& 2027 \\
+\textbf{Country}            & India \\
+\textbf{Timezone}           & IST (UTC+5:30) \\
+\textbf{Project Size}       & Large (350 hours) \\
+\textbf{Organization}       & CERN-HSF / ATLAS \\
+\textbf{Mentors}            & Dr.\ Luca Fiorini (IFIC), Dr.\ Fernando Carri\'{o} (IFIC / CERN) \\
+\textbf{Mentor Availability}& June--October 2026 \\
+\end{tabular}
+\end{tcolorbox}
+
+\vfill
+\clearpage
+\renewcommand{\contentsname}{Table of Contents}
+\tableofcontents
+\clearpage
+
+%==========================================================================
+\section{Abstract}
+%==========================================================================
+
+The ATLAS Tile Calorimeter (TileCal) faces a critical signal reconstruction challenge at the High-Luminosity Large Hadron Collider (HL-LHC), where up to 200 concurrent proton--proton collisions per bunch crossing---characterised by the pile-up parameter $\langle\mu\rangle$---will severely degrade classical linear estimators through non-constant pedestal drift and non-Gaussian noise correlations. The current linear reconstruction method, Optimal Filtering (OF), assumes stationary noise and cannot capture the energy-dependent, non-Gaussian correlations introduced by extreme pile-up.
+
+I propose to develop and deploy quantised neural networks (QNNs) for real-time TileCal reconstruction on field-programmable gate arrays (FPGAs). Building on Curcio et al.'s (2025)~\cite{curcio2025} demonstration that compact multilayer perceptrons (MLPs) and 1D convolutional neural networks (CNNs) outperform classical methods in floating-point, this project tackles the open problem they identified: systematic quantisation impact studies and efficient fixed-point hardware implementation---work that has not yet been performed for TileCal. The pipeline progresses from validated floating-point baselines through quantisation-aware training (QAT), bit-width optimisation, and knowledge distillation to produce FPGA-deployable fixed-point models meeting the strict latency (${\leq}225$\,ns), resource (${\leq}$150 parameters), and determinism constraints of the TileCal Phase-II readout upgrade. Both amplitude and timing reconstruction are addressed via dual-head architectures, benchmarked with quantitative figures of merit (FoMs) under realistic pile-up conditions.
+
+My evaluation task demonstrated this progression directly: an ordinary least squares (OLS) Wiener filter achieved \textbf{94.9\% RMS improvement} over the provided OF baseline, and a shallow MLP further improved RMS to 0.211 (\textbf{+97.6\%} over OF) by capturing nonlinear sample correlations---results the mentors described as ``very good'' with ``particularly good reasoning about the problem.'' This project extends that foundation through systematic quantisation studies and FPGA deployment, enabling trigger-compatible reconstruction for the TileCal Phase-II readout upgrade. A prototype Athena algorithm for offline reconstruction will contribute directly to the ATLAS open-source software ecosystem.
+
+
+%==========================================================================
+\section{Background and Motivation}
+%==========================================================================
+
+\subsection{The TileCal Reconstruction Problem}
+
+The ATLAS Tile Calorimeter is a hadronic sampling calorimeter covering pseudorapidity $|\eta| < 1.7$ (a logarithmic measure of polar angle from the beam axis). Each cell is read out by a photomultiplier tube (PMT) whose analog signal is digitised at 40\,MHz, producing 7 digital samples containing the peak of the pulse centred on the triggered bunch crossing:
+\begin{equation}
+  S_i = A \cdot g_i + n_i, \qquad i = 0, \ldots, 6
+  \label{eq:signal}
+\end{equation}
+where $A$ is the true deposited energy in analogue-to-digital converter (ADC) counts, $g_i$ is the normalised pulse shape at $t_i = (i{-}3) \times 25$\,ns, $p_i$ is the pedestal (DC baseline offset, typically 35--65 ADC counts), and $n_i$ is additive noise. Classical methods assume $p_i = p$ (constant across the window), which the OF enforces via the constraint $\sum w_i = 0$, and the Wiener filter absorbs via its bias term.
+
+At HL-LHC, the average simultaneous proton--proton interactions will increase from ${\sim}50$ to ${\sim}200$ per bunch crossing. Out-of-time pile-up from adjacent bunch crossings makes the pedestal \emph{event-dependent}: the effective baseline shifts from event to event depending on the energy deposited in neighbouring BCs. This is a \emph{systematic bias} failure, distinct from increased noise variance---the $\sum w_i = 0$ constraint cancels only a constant pedestal, not event-by-event fluctuations. Additionally, pile-up introduces non-Gaussian, energy-dependent noise correlations that break the stationarity assumptions underlying both the OF and Wiener filter.
+
+\subsection{Classical Methods}
+
+\textbf{Optimal Filter} (Fullana et al., 2005~\cite{fullana2005}). Minimises variance of $\hat{A}$ subject to $\sum a_i g_i = 1$ and $\sum a_i g'_i = 0$:
+\begin{equation}
+  \hat{A}_\text{OF} = \sum_{i=0}^{6} a_i S_i, \qquad \mathbf{a} = \frac{R^{-1}\mathbf{g}}{\mathbf{g}^T R^{-1} \mathbf{g}}
+\end{equation}
+
+\textbf{Wiener Filter / OLS} (Oliveira et al., 2020~\cite{oliveira2020}). Minimises mean squared error (MSE) without constraints via $R\mathbf{w} = \mathbf{p}$, identical to OLS regression---verified numerically in my evaluation (residual $< 10^{-10}$).
+
+\begin{infobox}[Why linear methods fail at HL-LHC --- what ML can discover]
+The OF and Wiener filter are optimal only under Gaussian, stationary noise. At $\langle\mu\rangle \sim 200$, five specific failure mechanisms motivate ML:
+\begin{enumerate}[nosep]
+  \item \textbf{Non-constant pedestal}: OF's $\sum w_i = 0$ cancels only a constant pedestal; event-dependent pile-up baseline causes systematic bias.
+  \item \textbf{Non-Gaussian pile-up noise}: higher-order statistics (skewness, kurtosis) beyond the 2nd-order correlations that linear filters exploit.
+  \item \textbf{Temporal correlations between adjacent BCs}: fixed linear weights cannot adapt to energy leaking from neighbouring bunch crossings.
+  \item \textbf{ADC saturation nonlinearities}: hi-gain channels near 4095 counts (confirmed in evaluation: OLS RMS 38.3 vs.\ OF 17.6).
+  \item \textbf{Phase-dependent pulse distortions}: at high pile-up, the effective pulse shape varies with the phase offset, violating the fixed-$g_i$ assumption.
+\end{enumerate}
+A neural network with even a single hidden layer can, in principle, learn corrections for all five---the evaluation MLP already resolved failure mode~4.
+\end{infobox}
+
+\subsection{Why Machine Learning?}
+
+Curcio et al.\ (2025)~\cite{curcio2025} showed compact CNNs outperform MLPs for TileCal reconstruction under HL-LHC pile-up, while the ATLAS Collaboration (2023)~\cite{chiedde2023} demonstrated production firmware deployment of a recurrent neural network for real-time LAr reconstruction on FPGA, and more recently showed Dense, CNN, and RNN architectures achieve ${\sim}$8\% improvement over OF at HL-LHC pile-up~\cite{atlaslar2026}---motivating the same systematic study for TileCal. My evaluation MLP confirmed this direction, reducing root mean square (RMS) error by a further \textbf{53.6\%} relative to the Wiener baseline (0.455 $\to$ 0.211). Notably, the evaluation hi-gain failure mode (OLS RMS 38.3 vs.\ OF 17.6, caused by ADC saturation) was resolved by the MLP---demonstrating that even a shallow network captures nonlinearities invisible to linear estimators. Under HL-LHC conditions, additional phenomena (pedestal drift, non-Gaussian tails, phase distortions) provide further scope for ML improvement. The project targets deployment on both graphics processing unit (GPU, offline reconstruction) and FPGA (trigger-level inference), each with distinct constraints:
+\begin{itemize}[nosep]
+  \item \textbf{Latency}: ${\leq}225$\,ns (${\sim}9$ bunch crossings (BCs) at 40\,MHz) for FPGA trigger; relaxed for GPU offline
+  \item \textbf{Resources}: $\leq$150 parameters for FPGA deployment (Curcio et al., 2025~\cite{curcio2025})
+  \item \textbf{Robustness}: stable performance across energy ranges, gain conditions, and pile-up levels
+  \item \textbf{Determinism}: bitwise-reproducible fixed-point inference on FPGA
+\end{itemize}
+However, all prior ML studies for TileCal---including Curcio et al.---evaluated architectures in floating-point only. No systematic study of quantisation impact (QAT vs.\ post-training quantisation, bit-width sensitivity) has been performed for TileCal reconstruction---this is the gap the present project addresses.
+
+Compact, hardware-optimised models also contribute to energy-efficient computing---a priority as HL-LHC is projected to produce roughly ten times more data than Runs~1--3 combined~\cite{atlascomputing2022}, requiring breakthrough improvements in reconstruction algorithms to stay within realistic computing budgets.
+
+This project joins a broader CERN-HSF effort in ML-accelerated detector reconstruction. The hls4ml framework---used here for FPGA synthesis---has been the subject of multiple GSoC projects developing model splitting and backend integration. Carri\'{o} et al.\ (2024)~\cite{versal2024} recently demonstrated neural network deployment on Versal SoC for TileCal signal reconstruction, achieving competitive accuracy with the classical methods while meeting real-time constraints. This mature ecosystem provides both tools and community support for the deployment phase.
+
+\subsection{Personal Motivation}
+
+As a dual-degree student in Physics and Electrical Engineering, TileCal reconstruction sits at the intersection of my core interests---I chose this project specifically because it demands both signal processing intuition and hardware-aware ML, which few projects combine at this depth. In my anomalous diffusion research (SONAm Lab, BITS Pilani), I benchmarked 5 architectures for trajectory classification and found that physics-informed geometry features enabled compact models to outperform larger sequence models---the same accuracy-vs-complexity trade-off this project requires, and directly relevant to TileCal's FPGA resource constraints. This combination of signal processing experience, quantisation knowledge, and hardware awareness positions me uniquely to address the TileCal QAT/PTQ study. Contributing to ATLAS detector R\&D aligns with my longer-term goal of pursuing graduate research in experimental high-energy physics (HEP) instrumentation.
+
+\subsection{Community Benefits}
+
+This project delivers direct value to three groups:
+
+\begin{itemize}[nosep]
+  \item \textbf{ATLAS TileCal group:} A reproducible, open-source ML benchmark pipeline and Pareto analysis (accuracy vs.\ parameters) informs deployment decisions for the Phase-II readout upgrade. The Athena algorithm prototype (D6) is a direct contribution to \texttt{TileCalorimeter/TileRecUtils}---the first ML-based \texttt{TileRawChannelBuilder} in the ATLAS codebase.
+  \item \textbf{HSF / broader HEP community:} The methodology---compact model design, QAT, knowledge distillation, hls4ml integration---is transferable to other calorimeters and trigger applications. Results will be shared via an ATLAS PUB note and ACAT/CHEP proceedings.
+  \item \textbf{Open-source ecosystem:} All code will be committed to ATLAS GitLab under standard ATLAS licensing, satisfying the HSF requirement for open-source contribution and making the work reproducible and extensible by future contributors.
+\end{itemize}
+
+%==========================================================================
+\section{Evaluation Task: Summary of Results}
+%==========================================================================
+
+\subsection{Methods}
+
+\textbf{Wiener Filter (OLS).} Implemented from first principles using the Wiener--Hopf equation $R\mathbf{w} = \mathbf{p}$, verified numerically equivalent to OLS regression (residual $< 10^{-10}$). The learned weights recover the expected bell-shaped pulse profile, confirming physical consistency. The bias term absorbs pedestal offset without explicit subtraction.
+
+\textbf{Shallow MLP (Bonus).} A 3-layer MLP (7$\to$64$\to$32$\to$1, 2,625 parameters) trained with Curcio's hybrid loss~\cite{curcio2025} ($0.5 \cdot \text{L1} + 0.5 \cdot \text{RMSE}$). The dataset comprised 763,339 lo-gain samples from the provided tensor (shape $[N, 2, 7]$), split into train/val/test. The Technical Approach (Section~4) explores alternative loss functions---including a physics-weighted loss targeting the low-energy pile-up regime---as part of the systematic architecture search.
+
+\subsection{Results}
+
+\begin{center}
+\rowcolors{2}{lightbg}{white}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Mean rel.\ err.} & \textbf{RMS rel.\ err.} & \textbf{Abs.\ std (ADC)} & $N_\text{params}$ \\
+\midrule
+OF Baseline       & $-1.235$ & $8.961$ & $117.78$ & N/A \\
+OLS Wiener (ours) & $-0.010$ & $\mathbf{0.455}$ & $7.86$ & 8 \\
+MLP (ours)        & $-0.069$ & $\mathbf{0.211}$ & $4.07$ & 2,625 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Key findings beyond amplitude reconstruction:
+\begin{itemize}[nosep]
+  \item \textbf{Timing}: $b$-weight reconstruction achieved $\sigma_\tau \approx 3.8$\,ns (0.15 samples), serving as the classical baseline for ML timing models.
+  \item \textbf{Threshold sensitivity}: OLS outperforms OF at all energy thresholds from $\geq 0.5$ to $\geq 100$\,ADC.
+  \item \textbf{Hi-gain failure mode}: OLS underperforms OF on hi-gain data (RMS 38.3 vs.\ 17.6), attributable to ADC saturation near 4095 counts---reinforcing the motivation for nonlinear ML models trained per gain channel.
+\end{itemize}
+
+
+%==========================================================================
+\section{Technical Approach}
+%==========================================================================
+
+\subsection{Pipeline Architecture}
+
+\textbf{Project goal:} Develop compact deep learning models that outperform OF/Wiener for TileCal amplitude and timing reconstruction under HL-LHC pile-up ($\langle\mu\rangle \sim 200$), and demonstrate FPGA deployment within the 225\,ns latency and ${\sim}$150-parameter constraints on the Kintex UltraScale KU115. \textbf{Success metrics:} (1)~RMS improvement over OF2 (the production Optimal Filter using pile-up noise autocorrelation) on $\mu{=}200$ data; (2)~timing resolution improvement over the $b$-weight classical baseline; (3)~FPGA synthesis feasibility with acceptable resource utilisation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1.1cm,
+  box/.style={rectangle, rounded corners=4pt, minimum width=2.6cm, minimum height=1.1cm,
+              text width=2.4cm, align=center, fill=accent, text=white,
+              font=\small\bfseries},
+  arr/.style={-{Stealth[length=6pt]}, thick, color=accent},
+  lbl/.style={font=\footnotesize\itshape, color=darktext}
+]
+  \node[box] (input)  {7/9-sample ADC input};
+  \node[box, right=of input]  (ph1) {Baseline Pipeline\\OF2 / Wiener};
+  \node[box, right=of ph1]    (ph2) {ML Arch.\ Sweep\\MLP / CNN / GRU};
+  \node[box, right=of ph2]    (ph3) {Deployment\\QAT / hls4ml};
+
+  \draw[arr] (input) -- (ph1);
+  \draw[arr] (ph1)   -- (ph2);
+  \draw[arr] (ph2)   -- (ph3);
+
+  \node[lbl, below=0.25cm of input] {Input};
+  \node[lbl, below=0.25cm of ph1]   {Phase 1};
+  \node[lbl, below=0.25cm of ph2]   {Phase 2};
+  \node[lbl, below=0.25cm of ph3]   {Phase 3};
+\end{tikzpicture}
+\caption{End-to-end reconstruction pipeline. All architectures are input-length-agnostic
+  (Conv1d with padding; Linear with configurable input dimension), so switching between
+  7- and 9-sample formats requires only retraining. FoMs evaluated at each stage:
+  rel-error RMS, energy-dependent bias, timing resolution, and MAC count.}
+\label{fig:pipeline}
+\end{figure}
+
+All methods conform to a unified interface for fair comparison---unlike ad-hoc benchmarks where different models may use different test splits or normalisation, every reconstructor here shares identical data pipelines, preprocessing, and evaluation logic:
+
+\begin{lstlisting}
+class BaseReconstructor(ABC):
+    @abstractmethod
+    def fit(self, X_train, y_train): ...
+    @abstractmethod
+    def predict(self, X): ...
+
+    def evaluate(self, X_test, y_test, threshold=10.0):
+        # Default threshold for reporting; full analysis sweeps
+        # thresholds from 0.5 to 100 ADC (see eval task results)
+        pred = self.predict(X_test)
+        mask = np.abs(y_test) >= threshold
+        rel_err = (pred[mask] - y_test[mask]) / y_test[mask]
+        return {
+            'mean_rel_err': rel_err.mean(),
+            'rms_rel_err':  np.sqrt((rel_err**2).mean()),
+            'abs_std':      np.std(pred - y_test),
+        }
+\end{lstlisting}
+
+\subsection{Phase 1: Baseline Pipeline}
+
+Existing OF2 baselines and benchmark infrastructure maintained by the TileCal group will serve as the reference implementation; the project builds on this foundation rather than reimplementing classical methods from scratch. Exact details of the existing codebase and data pipeline will be confirmed during Community Bonding.
+
+Refactor evaluation code into a modular, testable pipeline. Integrate the existing OF2 baseline---which differs from the evaluation OF by using the full noise autocorrelation matrix estimated under pile-up conditions rather than electronics noise alone, making it the appropriate classical benchmark for HL-LHC---validate Wiener results, and implement timing from $b$-weights:
+$$\hat{\tau} = \frac{\mathbf{b}^T(\mathbf{S} - p\mathbf{1})}{\mathbf{w}^T(\mathbf{S} - p\mathbf{1})}, \qquad p = (S_0 + S_6)/2$$
+Establish automated benchmarking with YAML-driven configs for reproducibility. The pipeline's clean \texttt{predict()} interface is designed for integration into ATHENA as a \texttt{TileRawChannelBuilder}-compatible tool, following the same pattern as the existing builders (Opt2, Wiener, Fit) in \texttt{TileRecUtils}. The best trained model will be exported to ONNX and loaded via ATLAS's ONNX Runtime integration (\texttt{AthExOnnxRuntime} example pattern) for offline reconstruction (Deliverable~D6). I will study the existing builder interface and ONNX integration examples during Community Bonding.
+
+\subsection{Phase 2: Deep Learning Architectures}
+
+The floating-point architecture sweep serves two concrete purposes within the QNN-focused
+project: (1)~validating which architecture fits this project's specific dataset and input
+format---which may differ from Curcio's 9-sample, 26.5M-sample HL-LHC data---and (2)~producing
+the unconstrained teacher model for knowledge distillation and the float32 starting checkpoint
+for quantisation-aware training in Phase~3. This sweep is a necessary foundation for
+quantisation, not a replication of Curcio's floating-point results.
+
+\subsubsection{Systematic MLP Search}
+
+\textbf{Tier 1 (unconstrained exploration):}
+\begin{lstlisting}
+# Grid search + early stopping on val loss
+depths:       [1, 2, 3]
+widths:       [16, 32, 64, 128]
+activations:  [ReLU, GELU, SiLU]
+losses:       [MSE, L1, Curcio_hybrid, physics_weighted]
+
+# Physics-weighted loss: upweights low-energy pile-up regime
+# Rationale: low-E cells dominate pile-up noise and are where
+# OF degrades most; standard MSE underweights these vs. high-E cells
+def physics_weighted_loss(pred, target, alpha=0.5):
+    base = F.mse_loss(pred, target)
+    w = 1.0 / (torch.abs(target) + 1.0)
+    weighted = (w * (pred - target)**2).mean()
+    return (1 - alpha) * base + alpha * weighted
+\end{lstlisting}
+
+\textbf{Tier 2 (FPGA-constrained, $\leq$150 parameters):} Targeting Curcio's deployment budget~\cite{curcio2025}:
+\begin{lstlisting}
+# Constrained sweep: depths x {1, 2}, widths x {8, 16}
+# n_in*8 + 8 + 8*1 + 1 = 73 params (n_in=7, depth=1, width=8)
+# n_in*16 + 16 + 16*8 + 8 + 8*1 + 1 = 265 -> prune to <=150
+fpga_depths:  [1, 2]
+fpga_widths:  [8, 16]
+\end{lstlisting}
+
+Both tiers are benchmarked on the same FoMs (RMS, bias, timing) to produce a Pareto frontier of accuracy vs.\ parameter count.
+
+\subsubsection{1D Convolutional Networks}
+
+Curcio et al.\ (2025)~\cite{curcio2025} showed that a compact CNN (Conv1d(1,6,3) $\to$ Conv1d(6,4,3) $\to$ Linear, 147 parameters) outperformed larger MLPs on hi-gain reconstruction ($\sigma_\text{err} = 72.12$ vs.\ 99.76\,ADC). This project extends that result by sweeping more configurations and evaluating all variants under our unified FoM framework. One architectural difference from Curcio: we use \texttt{AdaptiveAvgPool1d} before the linear head rather than flattening directly after convolution. This makes the architecture input-length-agnostic, but may discard positional information on a short 7-sample window---the sweep will compare both pooled and flatten-after-conv variants to determine which is preferable:
+
+\begin{lstlisting}
+class TileCalCNN(nn.Module):
+    def __init__(self, channels=16, kernel=3):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv1d(1, channels, kernel, padding=kernel//2),
+            nn.ReLU(),
+            nn.Conv1d(channels, channels, kernel, padding=kernel//2),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool1d(1),
+            nn.Flatten(),
+            nn.Linear(channels, 1)
+        )
+    # ~865 params for channels=16, kernel=3:
+    #   Conv1d(1,16,3)=64, Conv1d(16,16,3)=784, Linear(16,1)=17
+    # Sweep: channels in {8, 16, 32}, kernel in {3, 5}
+    # FPGA tier: channels=6, kernel=3 (~147 params, matching Curcio)
+\end{lstlisting}
+
+\subsubsection{Novelty Relative to Prior Work}
+
+Curcio et al.\ (2025)~\cite{curcio2025} demonstrated that compact CNNs outperform MLPs for TileCal reconstruction in floating-point, but did not study quantisation---all results used float32 arithmetic. Arciniega et al.\ (2019)~\cite{arciniega2019} demonstrated fixed-point FPGA deployment but with empirical precision choices, no QAT, and no systematic comparison. This project addresses the resulting gap: (a)~the first systematic quantisation study for TileCal reconstruction---QAT vs.\ PTQ comparison, bit-width sweep (\texttt{ap\_fixed<16,6>} through \texttt{<8,3>}), and accuracy-vs-resource Pareto analysis under fixed-point constraints; (b)~dual-head amplitude + timing estimation under quantisation, addressing a core project requirement not explored in prior work; (c)~knowledge distillation from a floating-point teacher to a fixed-point student, bridging the unconstrained--FPGA accuracy gap; and (d)~end-to-end hls4ml synthesis with resource characterisation on the Kintex KU115.
+
+\subsubsection{Compact GRU (Stretch)}
+
+A single-layer GRU (hidden=16, ${\sim}$929 parameters for 7-sample input) processes the ADC samples as a sequence, producing a final hidden state that is mapped to amplitude via a linear head. The hypothesis: even on a short 7-sample window, the GRU's gating mechanism may capture asymmetric pile-up distortions (e.g., energy leaking from adjacent bunch crossings) more naturally than feedforward models, which see all samples simultaneously without temporal ordering. Note that Curcio et al.\ dropped RNNs as suboptimal for their dataset; this project will determine whether that finding holds under our broader evaluation framework and pile-up conditions. If GRU exploration is dropped due to time constraints, the freed time is reallocated to QAT refinement or deeper Pareto analysis of the MLP/CNN families (see Week~9 in the timeline).
+
+\subsubsection{Joint Amplitude + Timing Estimation}
+
+The project description emphasises both amplitude and timing reconstruction. Once the best compact architecture is identified, I will extend it with a dual-head output:
+
+The dual-head model shares a backbone (the best compact architecture from Phase 2) with two linear output heads: one for amplitude $\hat{A}$ and one for timing offset $\hat{\tau}$. The timing ground truth---whether this is the true phase offset of the pulse relative to the sampling clock, or another quantity---will be confirmed with mentors during Community Bonding, as the definition depends on the simulation format and TileCal conventions.
+
+If true phase-offset labels are unavailable in the simulation data, b-weight timing estimates
+($\hat{\tau}$, $\sigma_\tau \approx 3.8$\,ns, derived from the same 7 ADC samples) serve as
+pseudo-labels for the timing head---making dual-head training independent of simulation format.
+The ML model then learns to reproduce and improve on the classical timing estimator from raw
+ADC samples, which is itself a meaningful contribution for FPGA deployment where the b-weight
+formula requires division and is less hardware-friendly than a fixed-point neural network.
+
+Training uses a combined loss $\mathcal{L} = \mathcal{L}_\text{amp} + \lambda \mathcal{L}_\text{time}$. For $\lambda$ tuning, I will sweep $\lambda \in \{0.01, 0.1, 0.5, 1.0\}$ on validation, with uncertainty-based weighting (Kendall \& Gal, 2018) as a follow-up if the fixed sweep proves sensitive to the choice. The evaluation $b$-weight result ($\sigma_\tau \approx 3.8$\,ns) serves as the classical timing benchmark to beat.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.7cm and 1.4cm,
+  box/.style={rectangle, rounded corners=4pt, minimum width=3.0cm, minimum height=0.9cm,
+              text width=2.8cm, align=center, fill=accent, text=white, font=\small\bfseries},
+  outbox/.style={rectangle, rounded corners=4pt, minimum width=2.6cm, minimum height=0.9cm,
+              text width=2.4cm, align=center, fill=lightbg, draw=accent, font=\small\bfseries,
+              text=darktext},
+  arr/.style={-{Stealth[length=6pt]}, thick, color=accent}
+]
+  \node[box] (input) {7/9 ADC Samples};
+  \node[box, below=of input] (backbone) {Shared Backbone\\(MLP/CNN, $\leq$150 params)};
+  \node[outbox, below left=of backbone]  (amp)  {Amplitude Head\\$\hat{A}$};
+  \node[outbox, below right=of backbone] (time) {Timing Head\\$\hat{\tau}$};
+  \node[font=\small, below=0.35cm of amp,  text=darktext] (lamp) {$\mathcal{L}_\text{amp}$};
+  \node[font=\small, below=0.35cm of time, text=darktext] (ltime) {$\mathcal{L}_\text{time}$};
+
+  \draw[arr] (input)    -- (backbone);
+  \draw[arr] (backbone) -- (amp);
+  \draw[arr] (backbone) -- (time);
+  \draw[arr] (amp)      -- (lamp);
+  \draw[arr] (time)     -- (ltime);
+
+  \node[font=\small\itshape, text=darktext, below=1.6cm of backbone]
+    {$\mathcal{L} = \mathcal{L}_\text{amp} + \lambda\,\mathcal{L}_\text{time}$};
+\end{tikzpicture}
+\caption{Dual-head architecture for joint amplitude and timing reconstruction.
+  A shared compact backbone feeds two independent linear output heads.
+  The combined loss weight $\lambda$ is tuned on validation.}
+\label{fig:dualhead}
+\end{figure}
+
+\textbf{FPGA parameter budget.} Adding a second linear head to an FPGA-tier backbone is cheap: for a depth-1, width-8 MLP with 7 inputs the single-head model has 73 parameters
+(81 with 9 inputs); adding a timing head (+9 params) brings the total to ${\sim}82$--$90$, well within the $\leq$150-parameter budget. This holds for all FPGA-tier configurations in the sweep.
+
+\subsubsection{Gain-Channel Handling}
+
+The evaluation revealed that a single linear filter fails on hi-gain data (ADC saturation near 4095 counts). The ML pipeline will address this in two ways: (1) separate models trained per gain channel, and (2) a unified model with gain condition as an input feature (binary flag or continuous gain ratio). Both approaches will be benchmarked for accuracy, but the deployment trade-off is critical: separate models require double the FPGA resource usage (two models loaded simultaneously), while the unified model adds only one input feature and keeps a single inference path---strongly preferable under the $\leq$150-parameter budget.
+
+\subsubsection{Training Protocol (Identical Across All Models)}
+
+\begin{lstlisting}[language={}]
+Optimizer:   Adam, lr=1e-3        Batch size:  2048
+Max epochs:  50                   Early stop:  patience=5 (val loss)
+Data split:  70/15/15 (eval-task: 534,337 / 114,500 / 114,502)
+Normalise:   per-channel z-score, recomputed per dataset
+Seeds:       fixed (42)
+\end{lstlisting}
+
+\subsection{Phase 3: Deployment Optimisation}
+
+Deployment proceeds along two parallel tracks, leveraging the hls4ml framework (Duarte et al., 2018~\cite{duarte2018}) for FPGA synthesis.
+
+\textbf{Track A --- FPGA Trigger-Level Deployment:}
+Arciniega et al.\ (2019)~\cite{arciniega2019} demonstrated fixed-point TileCal reconstruction matching floating-point accuracy on FPGA (Kintex UltraScale KU115). More recently, Carri\'{o} et al.\ (2024)~\cite{versal2024} deployed neural networks on the Versal VC1902 SoC using its AI Engine array, achieving real-time inference for TileCal signals. This project will target the KU115 as the primary synthesis platform (matching the existing readout upgrade baseline) with Versal as a stretch target if time permits. Following their methodology:
+
+\textbf{Why fixed-point?} FPGAs do not have floating-point units---all inference must use fixed-point arithmetic. The notation \texttt{ap\_fixed<W,I>} specifies $W$ total bits with $I$ integer bits and $W{-}I$ fractional bits (e.g., \texttt{ap\_fixed<16,6>} = 16 total, 6 integer, 10 fractional). The bit-width trade-off: more bits $\to$ higher accuracy but more DSP/LUT usage per channel; fewer bits $\to$ fits more channels but risks accuracy loss. The conversion path is: train in float32 (PyTorch) $\to$ quantise with Brevitas (QAT in fixed-point-simulated mode) $\to$ convert to HLS with hls4ml $\to$ synthesise for KU115. Arciniega (2019)~\cite{arciniega2019} demonstrated fixed-point matching floating-point accuracy on the KU115.
+
+\begin{lstlisting}
+import hls4ml
+# hls4ml converts a standard PyTorch model -- not a torch.quantization model
+hls_config = hls4ml.utils.config_from_pytorch_model(model)
+# Set fixed-point precision per layer (to be tuned: <16,6> as starting point)
+hls_config['Model']['Precision'] = 'ap_fixed<16,6>'
+hls_model = hls4ml.converters.convert_from_pytorch_model(
+    model, input_shape=[1, 7],  # 7 or 9 per confirmed window
+    hls_config=hls_config, backend='Vitis')
+hls_model.compile()  # latency target: <=225 ns (9 BCs)
+\end{lstlisting}
+
+A bit-width sweep will start from \texttt{ap\_fixed<16,6>} and test \texttt{<12,4>} and \texttt{<8,3>} to find the minimum precision that maintains accuracy within 5\% relative RMS of the float32 baseline.
+
+This bit-width sweep applied to a float32-trained model is post-training quantisation (PTQ)---the approach of the original hls4ml deployment~\cite{duarte2018}. Coelho et al.\ (2021)~\cite{coelho2021} demonstrated on an hls4ml MLP that PTQ degrades significantly below 14~bits, while QAT (via quantisation-aware wrappers) maintains accuracy to 6~bits with dramatically lower FPGA resource usage. This project replicates that comparison for TileCal regression: the PTQ \texttt{ap\_fixed} sweep establishes the quantisation lower bound, and Brevitas QAT is then applied to recover accuracy at the target precision.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1.0cm and 2.2cm,
+  box/.style={rectangle, rounded corners=4pt, minimum width=3.2cm, minimum height=0.85cm,
+              text width=3.0cm, align=center, fill=accent, text=white, font=\small\bfseries},
+  midbox/.style={rectangle, rounded corners=4pt, minimum width=3.2cm, minimum height=0.85cm,
+              text width=3.0cm, align=center, fill=lightbg, draw=accent, font=\small\bfseries,
+              text=darktext},
+  endbox/.style={rectangle, rounded corners=4pt, minimum width=7.4cm, minimum height=0.9cm,
+              text width=7.2cm, align=center, fill=accent, text=white, font=\small\bfseries},
+  arr/.style={-{Stealth[length=6pt]}, thick, color=accent},
+  note/.style={font=\footnotesize\itshape, text=darktext, align=center}
+]
+  \node[box] (start) {Float32 Model (PyTorch)};
+
+  \node[midbox, below left=1.2cm and 1.8cm of start]  (ptq) {\texttt{ap\_fixed} sweep\\(PTQ)};
+  \node[midbox, below right=1.2cm and 1.8cm of start] (qat) {Brevitas QAT\\(fixed-point-aware)};
+
+  \node[note, below=0.2cm of ptq] (ptqnote) {degrades $<$14\,bits};
+  \node[note, below=0.2cm of qat] (qatnote) {accurate to 6\,bits};
+
+  \node[endbox, below=2.8cm of start] (hls) {hls4ml HLS synthesis $\to$ Kintex KU115 FPGA};
+
+  \draw[arr] (start) -- (ptq);
+  \draw[arr] (start) -- (qat);
+  \draw[arr] (ptq) -- (hls);
+  \draw[arr] (qat) -- (hls);
+\end{tikzpicture}
+\caption{PTQ vs.\ QAT quantisation paths to FPGA deployment.
+  Both paths converge at hls4ml synthesis; QAT maintains accuracy at lower bit-widths,
+  enabling smaller models that fit the $\leq$150-parameter, 225\,ns latency constraints.}
+\label{fig:quantflow}
+\end{figure}
+
+For quantisation-aware training, Brevitas (which hls4ml natively supports) will be used instead of PyTorch's built-in quantisation API, which targets x86 CPU backends rather than FPGA fixed-point. The exact hls4ml API and board configuration will be validated during Community Bonding by running the hls4ml tutorial on a toy model.
+
+Structured pruning will be applied before synthesis where needed to meet the FPGA resource budget. The sparsity target will be determined empirically by sweeping pruning ratios and measuring accuracy degradation---starting conservatively and increasing until accuracy drops below tolerance, rather than imposing an arbitrary target.
+
+\textbf{Firmware latency budget.} The complete firmware pipeline from Curcio (2024) allocates the latency as follows:
+
+\begin{center}
+\small
+\rowcolors{2}{lightbg}{white}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Stage} & \textbf{Latency} & \textbf{BCs} \\
+\midrule
+Uplink & 50\,ns & 2 \\
+Data Decoder & 12.5\,ns & 0.5 \\
+\textbf{Energy Reco + Sample Delay} & \textbf{225\,ns} & \textbf{9} \\
+Trigger Packer & 12.5\,ns & 0.5 \\
+Trigger Interface & 25\,ns & 1 \\
+\midrule
+\textbf{Total} & \textbf{325\,ns} & \textbf{13} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At the 280\,MHz processing clock, the 225\,ns budget corresponds to ${\sim}63$ clock cycles---the hard constraint for hls4ml synthesis initiation interval and pipeline depth.
+
+\textbf{FPGA resource mapping.} The KU115 provides DSP48E2 slices (multiply-accumulate), LUTs (activation function approximation via lookup tables), and BRAMs (weight storage). Each of the 154 TileCal channels (2$\times$77 per module) requires a parallel NN instance for real-time processing. The ${\sim}$150-parameter budget is driven by this 154-channel parallelism constraint, not the FPGA's total capacity. Clock domain crossing between the 40/80/280\,MHz domains requires careful integration of the hls4ml-generated IP block into the existing firmware architecture.
+
+\textbf{Track B --- GPU Offline Inference:}
+For high-throughput offline reconstruction, models are exported to ONNX and benchmarked with TensorRT / ONNX Runtime for batch latency and throughput, compared against the OF2 baseline at scale. Complexity profiling (params, MACs, estimated latency) is reported for every model variant.
+
+\subsubsection{Model Compression via Knowledge Distillation}
+
+To bridge the gap between unconstrained and FPGA-tier models, knowledge distillation~\cite{distillparticle2023} transfers learned representations from a larger ``teacher'' to a compact ``student'':
+
+\begin{enumerate}[nosep]
+  \item \textbf{Teacher}: Best model from the unconstrained architecture sweep,
+trained on $\mu{=}200$ data. Teacher capacity will scale with dataset
+complexity---evaluation-task baselines (MLP 2,625 / CNN 865 params) are a
+lower bound; the full pile-up dataset may warrant larger models.
+  \item \textbf{Student}: FPGA-tier model ($\leq$150 params) trained with combined loss:
+  \begin{equation}
+    \mathcal{L}_\text{KD} = (1-\alpha)\cdot\text{MSE}(\hat{y}_\text{student}, y_\text{true}) + \alpha\cdot\text{MSE}(\hat{y}_\text{student}, \hat{y}_\text{teacher})
+  \end{equation}
+  $\alpha$ is swept over $\{0.3, 0.5, 0.7, 0.9\}$ to balance hard targets (ground truth) and soft targets (teacher predictions). Temperature scaling from Hinton's classification framework does not apply to continuous regression outputs; the sole KD hyperparameter here is $\alpha$, consistent with the approach in \cite{distillparticle2023}.
+  \item \textbf{Evaluation}: Compare distilled student vs.\ directly-trained student on all FoMs to quantify the distillation benefit.
+\end{enumerate}
+Scheduled for Weeks~8--9, concurrent with QAT refinement.
+
+\subsubsection{Athena Algorithm Prototype for Offline Reconstruction}
+
+To satisfy the HSF requirement of contributing to an open-source project, the best trained model will be integrated into ATLAS's Athena framework as a prototype offline reconstruction algorithm. Athena's TileCal reconstruction is managed by \texttt{TileRawChannelMaker}, which dispatches to a list of \texttt{TileRawChannelBuilder} tools---six classical builders currently exist (Opt2, Wiener, Fit, MF, OF1, OptATLAS) in the \texttt{TileCalorimeter/TileRecUtils} package. No ML-based builder exists yet.
+
+The implementation follows the structural pattern of \texttt{TileRawChannelBuilderWiener}---the
+most recently added and simplest existing builder. The \texttt{rawChannel()} override loads an
+\texttt{Ort::Session} in \texttt{initialize()} and passes the 7 ADC samples as a float input
+tensor, reading amplitude and timing from two output nodes---approximately 150--200 lines of
+\texttt{C++} total, significantly simpler than any existing builder.
+
+The prototype will implement a new \texttt{TileRawChannelBuilder}-compatible tool that loads the best ONNX-exported model via ATLAS's ONNX Runtime integration (\texttt{AthExOnnxRuntime} example pattern) and runs inference on \texttt{TileDigitsContainer} input, producing amplitude and timing outputs in \texttt{TileRawChannelContainer} format. Validation: the Athena prototype must reproduce the standalone PyTorch pipeline's results on a reference dataset to within numerical precision of the ONNX export.
+
+\subsection{Technical Challenges \& Mitigation}
+
+\rowcolors{2}{lightbg}{white}
+\small
+\begin{longtable}{p{3.6cm} p{1.4cm} p{1.4cm} p{7.4cm}}
+\toprule
+\textbf{Challenge} & \textbf{Prob.} & \textbf{Impact} & \textbf{Mitigation} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Challenge} & \textbf{Prob.} & \textbf{Impact} & \textbf{Mitigation} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Model convergence on pile-up data & Medium & High & Warm-start from OLS weights; curriculum learning (clean data first, progressive pile-up). Fall back to physics-weighted loss if standard losses fail. \\
+
+FPGA parameter budget ($\leq$150) & High & Medium & Two-tier search (unconstrained + FPGA-constrained). Knowledge distillation from best large model to compact student (Section~4.3). Structured pruning to meet budget. \\
+
+HL-LHC simulation data availability & Medium & Medium & Consult mentors on $\mu{=}200$ simulation. If unavailable, inject synthetic pile-up noise following Curcio's methodology (26.5M samples at $\mu{=}200$). \\
+
+Hi-gain reconstruction failure mode & Certain & Low--Med & Train separate models per gain channel, or use gain condition as an input feature to a unified model. Evaluation result provides concrete motivation and baseline. \\
+
+Mentor availability (conferences, beam tests) & Medium & Low--Med & Maintain async communication via Mattermost; design weekly deliverables that can proceed independently if synchronous feedback is delayed. Keep a running decision log so mentors can review asynchronously. \\
+
+Clock cycle budget (63 cycles at 280\,MHz) & Medium & High & hls4ml initiation interval tuning; pipeline depth vs.\ resource trade-off. If 225\,ns exceeded, reduce model depth or apply aggressive pruning. Synthesis report in Week~10 provides early warning. \\
+
+Timing ground truth labels unavailable & Medium & Medium & Use b-weight
+pseudo-labels ($\hat{\tau}$ from 7 ADC samples, $\sigma_\tau \approx 3.8$\,ns); ML timing head
+learns to reproduce and improve on classical estimator, making D2 timing criterion achievable
+on any simulation format. \\
+\end{longtable}
+\normalsize
+
+%==========================================================================
+\section{Testing and Reproducibility}
+%==========================================================================
+
+\begin{lstlisting}[language={}]
+tilecal-reconstruction/
+|-- configs/          # YAML experiment configs
+|-- data/             # data loading + preprocessing
+|-- models/           # BaseReconstructor + all architectures
+|-- training/         # training loops, loss functions
+|-- evaluation/       # FoM computation, plotting, comparison
+|-- deployment/       # QAT, pruning, hls4ml scripts
+|-- notebooks/        # Jupyter analysis + publication figures
+|-- tests/            # unit + integration tests
+|-- requirements.txt
++-- README.md
+\end{lstlisting}
+
+\textbf{Implementation standards:}
+\begin{itemize}[nosep]
+  \item \textbf{Stack}: Python 3.11, PyTorch 2.x, NumPy, hls4ml; CERN GitLab with continuous integration (CI). Compute resources provided by the mentor group (details to be confirmed during Community Bonding); LXPLUS HTCondor GPU batch as additional capacity. I do not yet have a CERN account---requesting one is an explicit Community Bonding task.
+  \item \textbf{Unit tests}: Wiener--OLS equivalence ($\|\mathbf{w}_\text{WH} - \mathbf{w}_\text{OLS}\| < 10^{-10}$), loss function gradients, data loader shape/dtype checks, FoM computation against hand-calculated reference values ($>$80\% coverage via pytest).
+  \item \textbf{Integration tests}: load data $\to$ train $\to$ evaluate $\to$ compare RMS against expected metrics; dual-head model produces both amplitude and timing outputs with correct shapes.
+  \item \textbf{Bit-exact verification}: compare PyTorch floating-point output vs.\ hls4ml fixed-point output sample-by-sample; flag divergences $> \epsilon$ per model. The bit-width sweep results (accuracy vs.\ precision) will be reported as a table to guide the precision-resource trade-off for deployment.
+  \item \textbf{Data versioning}: SHA-256 checksums for all dataset files, logged with each experiment run.
+  \item \textbf{Regression tests}: saved checkpoints with expected outputs; CI fails if FoM degrades beyond tolerance.
+  \item \textbf{Tracking}: fixed seeds, full configs, experiment logging (MLflow or W\&B). All runs are logged with FoMs and parameter counts; Pareto frontiers are generated automatically from the tracking database for each sweep.
+  \item \textbf{Code review}: mentor review for milestone merges (D1--D7); self-review with CI checks for incremental branches---respecting mentors' time while maintaining quality.
+  \item \textbf{Documentation}: NumPy-style docstrings on public APIs; Sphinx auto-docs; tutorial notebooks for key workflows: (a) data loading and exploration, (b) training a new model from config, (c) running the full benchmark suite, (d) exporting to ONNX/hls4ml.
+\end{itemize}
+
+
+\clearpage
+%==========================================================================
+\section{Deliverables}
+%==========================================================================
+\vspace{-0.8em}
+\subsection*{Required Deliverables (Must-Have)}
+
+\begin{table}[H]
+\centering
+\small
+\rowcolors{2}{lightbg}{white}
+\begin{tabular}{p{0.5cm} p{3.4cm} p{5.0cm} p{4.0cm}}
+\toprule
+\textbf{ID} & \textbf{Deliverable} & \textbf{Acceptance Criteria} & \textbf{Completion Indicator} \\
+\midrule
+D1 & Reproducible baseline pipeline (amplitude + timing) & OF + Wiener + $b$-weight timing pass unit tests; reproduce eval-task RMS within $\pm$0.01 & All tests green; mentor sign-off \\
+D2 & Trained compact ML models ($\geq$2 families: MLP, CNN; GRU if feasible) with dual-head amplitude + timing & RMS improvement $\geq$40\% over OLS on lo-gain; $\sigma_\tau \leq 3.8$\,ns (target: improve over classical baseline); weights + logs committed & Benchmarking notebook runs end-to-end \\
+D3 & Performance comparison + Pareto analysis & All FoMs tabulated; Pareto plot (accuracy vs.\ params) for both tiers & Reproducible notebook + figures \\
+D4 & Technical report + group presentation & \LaTeX\ report reviewed by mentors; presentation to mentors and TileCal group if scheduling permits & PDF + slides submitted \\
+D5 & QAT pipeline + GPU inference benchmarking & QAT model RMS within 5\% relative of floating-point baseline on same architecture (at OF2 baseline RMS $\approx 0.4$\,ADC, this corresponds to $\approx 0.02$\,ADC absolute---well below the TileCal cell hadronic energy resolution, ensuring quantisation does not become the dominant systematic); ONNX export + TRT latency measured & hls4ml + ONNX scripts in repo \\
+D6 & Athena algorithm prototype for offline reconstruction & \texttt{TileRawChannelBuilder}-compatible algorithm using ONNX Runtime inference; validated against standalone pipeline on reference dataset & Code in ATLAS GitLab \\
+\bottomrule
+\end{tabular}
+\caption{Required deliverables with acceptance criteria.}
+\label{tab:deliverables}
+\end{table}
+
+\subsection*{Stretch Deliverables (Nice-to-Have)}
+\begin{itemize}
+  \item \textbf{D7} --- hls4ml synthesis targeting Kintex KU115 (stretch: Versal VC1902): HLS project builds; resource report for $\leq$150-param model; synthesis report committed. Pursued only if D1--D6 are on track.
+\end{itemize}
+
+\clearpage
+%==========================================================================
+\section{Timeline (350 hours, week-by-week)}
+%==========================================================================
+
+\noindent The Gantt chart below gives a visual overview of the 12-week coding period;
+the detailed week-by-week breakdown follows.
+Community bonding (May~8--Jun~1) precedes Week~1 and is described in the table below.
+
+\medskip
+\begin{figure}[H]
+\centering
+\begin{ganttchart}[
+  hgrid,
+  vgrid={*{5}{dotted}, {dashed, draw=accent!55, line width=1pt}, *{5}{dotted}},
+  bar height=0.55,
+  bar top shift=0.225,
+  title height=1,
+  title label font=\small\bfseries,
+  bar label font=\footnotesize,
+  bar label node/.append style={align=right, text width=5cm},
+  milestone label font=\footnotesize\bfseries,
+  milestone label node/.append style={align=right, text width=5cm},
+  bar/.append style={fill=accent!75, rounded corners=2pt},
+  milestone/.append style={fill=goldaccent, shape=diamond, inner sep=2.5pt},
+  x unit=0.76cm,
+  y unit chart=0.54cm,
+  y unit title=0.62cm,
+  canvas/.append style={draw=gray!20}
+]{1}{12}
+
+%% ---- Title rows ----
+\gantttitle{\textbf{Week}}{12} \\
+\gantttitlelist{1,...,12}{1} \\
+
+%% ---- Bars ----
+\ganttbar[bar/.append style={fill=accent!75}]
+  {Ph.\,1\enspace Baseline Pipeline (W1--3)}{1}{3} \\
+
+\ganttbar[bar/.append style={fill=accent!75}]
+  {Ph.\,2\enspace ML Arch.\ Sweep (W4--6)}{4}{6} \\
+
+\ganttmilestone{\textbf{Midterm Evaluation}}{6} \\
+
+\ganttbar[bar/.append style={fill=accent!75}]
+  {Ph.\,3\enspace QAT \& Distillation (W7--9)}{7}{9} \\
+
+\ganttbar[bar/.append style={fill=accent!40}]
+  {Ph.\,4\enspace hls4ml Synthesis (W10)$^{\dagger}$}{10}{10} \\
+
+\ganttbar[bar/.append style={fill=accent!75}]
+  {Ph.\,5\enspace Athena Prototype (W10--11)}{10}{11} \\
+
+\ganttbar[bar/.append style={fill=accent!75}]
+  {Ph.\,6\enspace Report \& Docs (W11--12)}{11}{12} \\
+
+\ganttmilestone{\textbf{Final Submission}}{12}
+
+\end{ganttchart}
+\caption{12-week coding period overview.
+  Navy bars = core deliverables (D1--D6);
+  muted bar$^{\dagger}$ = stretch goal (D7, hls4ml synthesis), pursued only if D1--D6 are on track;
+  $\blacklozenge$ = GSoC evaluation checkpoint.}
+\label{fig:gantt}
+\end{figure}
+
+\medskip
+\bigskip
+\noindent\textbf{Community Bonding (May 8 -- Jun 1)} \hfill \textit{$\approx$40 hours}
+
+\begin{itemize}
+  \item Familiarize with the ATLAS TileCal reconstruction codebase (\texttt{TileRecUtils}), confirm HL-LHC simulation data format and availability with mentors.
+  \item Setup local and CERN-lxplus development environments; verify GPU/HTCondor access.
+  \item Review literature (TileCal TDR, Curcio, Carri\'{o}) and hls4ml tutorials on toy models.
+  \item Finalise evaluation protocol and metrics (MSE vs.\ truth histograms) with mentors.
+\end{itemize}
+
+\noindent\textit{Deliverable: Development environment configured; initial baseline architectures defined}
+
+\bigskip
+\noindent\textbf{Weeks 1--3 (Jun 2 -- Jun 22): Phase 1 -- Baseline Pipeline (D1)} \hfill \textit{$\approx$84 hours}
+
+\begin{itemize}
+  \item Week 1: Establish data loading and preprocessing pipelines for TileCal simulation data. Confirm pile-up settings ($\mu=200$) and sample format (7 vs.\ 9 samples) with mentors; construct \texttt{BaseReconstructor} ABC.
+  \item Week 2: Implement baseline ML architectures (e.g., standard MLPs) and standard Optimal Filtering (OF2) with pile-up autocorrelation for comparison.
+  \item Week 3: Establish end-to-end training, evaluation, and plotting loop. Write unit tests (FoM, data loading). Share first progress update with mentors.
+\end{itemize}
+
+\noindent\textit{Deliverable: D1 --- End-to-end ML pipeline with baseline models passing validation}
+
+\bigskip
+\noindent\textbf{Weeks 4--6 (Jun 23 -- Jul 13): Phase 2 -- ML Architecture Sweep (D2, D3)} \hfill \textit{$\approx$84 hours}
+
+\begin{itemize}
+  \item Week 4: Systematically sweep MLP hyperparameters (depth, width, activations) aiming for optimal performance under strict latency constraints using physics-weighted loss.
+  \item Week 5: Sweep CNN variants (channels $\in\{8,16,32\}$, kernels $\in\{3,5\}$). Log comprehensive resource vs.\ accuracy curves to tracking platforms.
+  \item Week 6: Select the top candidate models that balance physical accuracy against theoretical hardware footprints. Conduct energy-dependent binned analysis (focus on low-$E$ pile-up).
+\end{itemize}
+
+\noindent\textit{Deliverable: D2, D3 --- Systematic hyperparameter sweep completed; candidate models selected}
+
+\bigskip
+\noindent\textbf{Midterm Evaluation (Jul 14 -- Jul 18)}
+
+\begin{itemize}
+  \item Submit midterm evaluation report: Phase 1 and 2 deliverables (baseline pipeline, sweep results, candidate models).
+  \item Present midterm progress to mentors; refine architecture choice based on Pareto analysis.
+\end{itemize}
+
+\noindent\textit{Deliverable: Midterm report to mentors; foundational model architecture locked}
+
+\bigskip
+\noindent\textbf{Weeks 7--9 (Jul 19 -- Aug 10): Phase 3 -- QAT \& Distillation (D5)} \hfill \textit{$\approx$84 hours}
+
+\begin{itemize}
+  \item Week 7: Establish Post-Training Quantization (PTQ) float32 $\to$ \texttt{ap\_fixed} sweep baselines (\texttt{<16,6>}, \texttt{<12,4>}, \texttt{<8,3>}).
+  \item Week 8: Implement Quantization-Aware Training (QAT) using Brevitas to force model weights to narrow bit-widths. Head-to-head accuracy vs.\ bit-width comparison.
+  \item Week 9: Implement Knowledge Distillation to recover accuracy. Finalize a highly compressed, sub-millisecond inference student model.
+\end{itemize}
+
+\noindent\textit{Deliverable: D5 --- Quantized and distilled lightweight model ready for hardware}
+
+\bigskip
+\noindent\textbf{Week 10 (Aug 11 -- Aug 17): Phase 4 -- hls4ml Synthesis (D7, Stretch)} \hfill \textit{$\approx$35 hours}
+
+\begin{itemize}
+  \item Run the targeted QAT model through the hls4ml toolchain targeting a generic FPGA logic block.
+  \item Analyze synthesis reports (latency, DSP usage, LUTs); finalize Pareto plots.
+  \item \textit{Note: As a stretch goal (D7), this will be pursued only if Phases 1--3 are completed on schedule. Otherwise, Week 10 serves as buffer time.}
+\end{itemize}
+
+\noindent\textit{Deliverable: D7 --- hls4ml synthesis reports and RTL co-simulation verification}
+
+\bigskip
+\noindent\textbf{Week 11 (Aug 18 -- Aug 24): Phase 5 -- Athena Prototype (D6)} \hfill \textit{$\approx$28 hours}
+
+\begin{itemize}
+  \item Package the final optimized model in ONNX format.
+  \item Implement a \texttt{TileRawChannelBuilder}-compatible tool loading the best ONNX model within the ATLAS Athena software framework.
+  \item Validate that the Athena C++ integration produces bit-exact inferences matching the Python PyTorch predictions.
+\end{itemize}
+
+\noindent\textit{Deliverable: D6 --- Working C++ integration prototype within the Athena framework}
+
+\bigskip
+\noindent\textbf{Week 12 (Aug 25 -- Sep 1): Phase 6 -- Report \& Final Docs (D4)} \hfill \textit{$\approx$35 hours}
+
+\begin{itemize}
+  \item Write comprehensive documentation for the complete pipeline, building on report outlines.
+  \item Assemble all scripts, notebooks, and model weights into a clean, reproducible public repository.
+  \item Presentation to mentors and TileCal group. Submit final evaluation technical report.
+\end{itemize}
+
+\noindent\textit{Deliverable: D4 --- Comprehensive technical documentation and final code repository}
+
+\medskip
+\noindent\textbf{Buffer time:} Week~10 acts as the primary buffer --- if Phases~1--3 are behind schedule, D7 is deferred and Week~10 is used for catch-up. The stretch goal (D7) will be pursued only if D1--D6 are on track.
+
+\subsection*{Availability \& Commitments}
+
+BITS Pilani Goa's semester ends on approximately May 15, 2026---a reasonable gap before the coding period begins June~2. I have no academic or travel conflicts during the June--August coding period. I am available 30+ hours/week full-time through the summer.
+
+%==========================================================================
+\section{About Me}
+%==========================================================================
+
+\subsection{Academic Background}
+
+I am a dual-degree student at BITS Pilani --- Goa Campus, pursuing B.E.\ in Electrical \& Electronics Engineering and M.Sc.\ in Physics. This interdisciplinary background uniquely positions me at the intersection of theoretical physics and computational implementation. My physics training covers quantum mechanics, nuclear \& particle physics, statistical mechanics, and computational physics. Concurrently, my engineering coursework encompasses digital design, VLSI, signal processing, and optimization --- skills directly applicable to building efficient, fast-inference pipeline components for architectures like FastCaloSim.
+
+\subsection{Technical Skills}
+
+\begin{center}
+\small
+\rowcolors{2}{lightbg}{white}
+\begin{tabular}{p{3.6cm} l p{8.2cm}}
+\toprule
+\textbf{Skill} & \textbf{Level} & \textbf{Evidence} \\
+\midrule
+Python / NumPy / PyTorch & Advanced & TileCal eval, SONAm Lab anomalous diffusion \\
+ML (CNNs, MLPs, RNNs) & Advanced & Face Sentinel (92.74\% acc., 0.9787 AUC); SONAm Lab (88.96\% macro-F1, 5 architectures) \\
+Time Series / Anomaly Det. & Strong & SONAm Lab: trajectory classification, physics-informed features, 3.7$\times$ simulator speedup \\
+Signal Processing & Strong & Wiener filtering, OF, pulse estimation \\
+Scientific Computing & Intermediate & Reproducible pipelines, physics-informed ML \\
+FPGA / HW-aware ML & Foundational & Digital design, Verilog HDL, VLSI (EEE coursework); no prior hls4ml---Community Bonding ramp-up planned \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Relevant Projects}
+
+\begin{itemize}
+  \item \textbf{TileCal Evaluation Task (Mar 2026):} Wiener + MLP pipeline with timing and threshold analysis. Rated ``very good'' by mentors. [Shared with mentors; available upon request.]
+  \item \textbf{Anomalous Diffusion Classification (SONAm Lab, BITS Pilani, Aug 2025--present):} Designed and trained 5 architectures (MLP, LSTM, CNN, ResNet, adversarial with gradient reversal) for trajectory classification, achieving 88.96\% macro-F1. Ablation study proved geometry features alone outperform multimodal models; 3.7$\times$ simulator speedup via vectorisation. Physics-informed feature compression enabled compact models to outperform larger sequence models---directly analogous to TileCal's accuracy-vs-resource trade-off. [Manuscript in preparation; code available upon request.]
+  \item \textbf{Face Sentinel (2025):} CNN-ViT hybrid for deepfake detection (92.74\% acc., 0.9787 area under ROC curve on Celeb-DF v2). \href{https://github.com/evenindividual04/face-sentinel}{GitHub}
+  \item \textbf{IssueOps v1 (2025):} Automated GitHub issue triage with serverless pipeline; published on GitHub Marketplace. \href{https://github.com/evenindividual04/issueops}{GitHub}
+\end{itemize}
+
+\subsection{Logistics}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Availability}   & 30+ hrs/week, full-time summer (semester ends ${\sim}$May 15) \\
+\textbf{Timezone}        & IST (UTC+5:30) --- overlaps CET morning--afternoon \\
+\textbf{Communication}   & Email (daily), Zoom (weekly), CERN Mattermost/GitLab \\
+\textbf{Conflicts}       & None during June--August coding period \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Communication plan:}
+\begin{itemize}[nosep]
+  \item \textbf{Daily}: Commit with descriptive messages; push to GitLab by end of day.
+  \item \textbf{Weekly}: Progress report email to mentors; 30-min Zoom call (proposed: Monday 10:00 CET / 14:30 IST).
+  \item \textbf{Milestones (Weeks 3, 6, 9, 12)}: Demo / walkthrough for mentors showing deliverable state.
+  \item \textbf{Blog}: Weekly post on HSF blog (or personal site) documenting progress, technical choices, and results---a mandatory GSoC commitment I take seriously.
+  \item \textbf{TileCal meetings}: Attend relevant TileCal group meetings when invited, to stay aligned with broader detector R\&D and receive community feedback.
+  \item \textbf{Blockers}: If stuck for $>$1 day, flag on Mattermost immediately rather than waiting for the weekly call.
+\end{itemize}
+
+
+%==========================================================================
+\section{Prior Contributions and Mentor Interaction}
+%==========================================================================
+
+\begin{itemize}
+  \item \textbf{Feb 25:} First contact with mentors---email with CV and a technical question: ``are you currently exploring recurrent architectures or purely feedforward ones?'' with an analogy to physics-informed feature compression from my anomalous diffusion work. (This question remains open; I plan to revisit it during Community Bonding.)
+  \item \textbf{Mar 2:} Received eval task. Identified 8-vs-7 sample discrepancy, emailed clarification. Dr.\ Fiorini confirmed 7-sample formulation and thanked me for noticing.
+  \item \textbf{Mar 3:} Submitted completed evaluation (notebook, 6-page PDF report, trained MLP weights, bonus MLP analysis) within 24 hours. [Shared with mentors; available upon request.]
+  \item \textbf{Mar 14:} Mentors confirmed ``very good'' submission with ``particularly good reasoning.'' Selected for proposal stage.
+  \item \textbf{Mar 16:} First Zoom meeting with mentors. Discussed FPGA deployment constraints (latency breakdown, 154-channel parallelism, clock domains), non-constant baseline under pile-up, knowledge distillation, and project goal definition. Feedback directly shaped Sections~2.1, 4.1, and 4.3.
+  \item \textbf{Mar 24:} Mentor reviewed proposal draft; feedback on quantization emphasis, terminology, and formatting directly incorporated into final version.
+  \item \textbf{Next:} Submit final proposal; join HSF Mattermost and relevant TileCal channels during Community Bonding.
+\end{itemize}
+
+
+%==========================================================================
+\section{Post-GSoC Plans}
+%==========================================================================
+
+\begin{itemize}[nosep]
+  \item \textbf{Immediate:} Maintain pipeline, extend Athena algorithm prototype toward production readiness, respond to TileCal community feedback.
+  \item \textbf{Publication:} Target an ATLAS PUB note and the next ACAT (${\sim}$early 2027) or CHEP proceedings to disseminate the Pareto analysis and deployment results.
+  \item \textbf{Community engagement:} Share findings with the hls4ml/FastML community. The compact reconstruction pipeline is transferable to other sampling calorimeters, PET timing, and industrial condition monitoring---and compact FPGA-deployed models contribute directly to energy-efficient computing at HL-LHC scale.
+  \item \textbf{Long-term:} Continue CERN-HSF contributions, mentor future GSoC students, explore extensions (multi-channel reconstruction, anomaly detection). This project directly informs my graduate research interests, and I plan to apply for a CERN technical studentship (2027 cycle) to continue this work.
+\end{itemize}
+
+
+\begin{thebibliography}{99}
+\bibitem{oliveira2020} A.~S.\ de Oliveira et al., ``Wiener filter for TileCal energy reconstruction,'' \textit{J.\ Phys.\ Conf.\ Ser.}\ \textbf{1525} (2020) 012092.
+\bibitem{fullana2005} E.~Fullana et al., ``Optimal Filtering in ATLAS Hadronic Tile Calorimeter,'' ATL-TILECAL-PUB-2005-001, 2005.
+\bibitem{curcio2025} L.~Curcio et al., ``ML-Based Energy Reconstruction for ATLAS TileCal at HL-LHC,'' EuCAIFCon, 2025.
+\bibitem{atlas2010} ATLAS Collaboration, ``Readiness of the ATLAS Tile Calorimeter for LHC collisions,'' \textit{Eur.\ Phys.\ J.\ C}\ \textbf{70} (2010) 1193.
+\bibitem{arciniega2019} J.~Arciniegacastillo, F.~Carri\'{o}, A.~Valero, ``Implementation of a deep learning algorithm for signal reconstruction on an FPGA processor,'' \textit{JINST}\ \textbf{14} (2019) P09002. \href{https://iopscience.iop.org/article/10.1088/1748-0221/14/09/P09002}{doi:10.1088/1748-0221/14/09/P09002}
+\bibitem{chiedde2021} N.~Chiedde et al., ``ML for Real-Time Processing of ATLAS LAr Calorimeter Signals with FPGAs,'' arXiv:2111.08590, 2021.
+\bibitem{tilecaltdr} ATLAS Collaboration, ``TDR for Phase-II Upgrade of ATLAS Tile Calorimeter,'' CERN-LHCC-2017-019, 2017.
+\bibitem{hls4ml} FastML Team, ``hls4ml,'' doi:10.5281/zenodo.1201549.
+\bibitem{duarte2018} J.~Duarte et al., ``Fast inference of deep neural networks in FPGAs for particle physics,'' \textit{JINST}\ \textbf{13} (2018) P07027. doi:10.1088/1748-0221/13/07/P07027.
+\bibitem{coelho2021} J.~Coelho et al., ``Automatic heterogeneous quantization of deep neural networks for low-latency inference on the edge for particle detectors,'' \textit{Nat.\ Mach.\ Intell.}\ \textbf{3} (2021) 675. arXiv:2006.10159.
+\bibitem{versal2024} F.~Carri\'{o} et al., ``Implementation of neural networks for signal reconstruction in Versal SoC,'' \textit{Instruments}\ \textbf{8} (2024) 49. doi:10.3390/instruments8020049.
+\bibitem{fpgagpu2025} A.~Shtipliyski et al., ``FPGA vs.\ GPU for HEP Trigger: Comparative Study for Track Reconstruction,'' arXiv:2502.02304, 2025.
+\bibitem{larcnn2021} ATLAS Collaboration, ``Deep learning for real-time ATLAS LAr calorimeter energy and time reconstruction,'' arXiv:2109.05124, 2021.
+\bibitem{atlascomputing2022} ATLAS Collaboration, ``ATLAS Software and Computing HL-LHC Roadmap,'' CERN-LHCC-2022-005, 2022.
+\bibitem{distillparticle2023} A.~Bal et al., ``Distilling Particle Knowledge for Fast Reconstruction at High-Energy Physics Experiments,'' arXiv:2311.12551, 2023.
+\bibitem{atlaslar2026} G.~Aad et al.\ (ATLAS Collaboration), ``Optimised neural networks for online processing of ATLAS calorimeter data on FPGAs,'' \textit{Eur.\ Phys.\ J.\ C}\ \textbf{86} (2026) 111. arXiv:2510.11469.
+\bibitem{chiedde2023} G.~Aad et al.\ (ATLAS Collaboration), ``Firmware implementation of a recurrent neural network for the computation of the energy deposited in the liquid argon calorimeter of the ATLAS experiment,'' \textit{JINST}\ \textbf{18} (2023) P05017. arXiv:2302.07555.
+\end{thebibliography}
+
+\vspace{12pt}
+\noindent\rule{\textwidth}{0.4pt}
+{\small\itshape\color{gray}
+\textbf{AI Disclosure:} AI tools assisted with prose drafting, formatting, and document layout. All technical content---evaluation results, architecture decisions, scientific reasoning, and code---is my own work. The evaluation task was completed without AI assistance.}
+
+\end{document}
