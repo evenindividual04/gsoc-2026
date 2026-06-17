@@ -1,0 +1,107 @@
+\section{Complete Hyperparameter Tables}
+\label{sec:appendix_hyperparameters}
+
+This appendix provides exhaustive hyperparameter listings for all experimental configurations to enable full reproducibility.
+
+\subsection{Data Processing Hyperparameters}
+\begin{table}[h]
+\centering
+\caption{Data preprocessing and splitting configuration}
+\begin{tabular}{lr}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Total samples & 594 \\
+QED samples & 360 \\
+QCD samples & 234 \\
+Train ratio & 0.80 \\
+Validation ratio & 0.10 \\
+Test ratio & 0.10 \\
+Random seed & 42 \\
+Stratification & By physics model \\
+\midrule
+\multicolumn{2}{l}{\textit{Tokenizer}} \\
+Vocabulary size & 192 \\
+Max index tokens & 120 (\tok{IDX\_0}--\tok{IDX\_119}) \\
+Unknown token handling & 0 UNK enforced \\
+Tokenization method & Greedy longest-match regex \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Baseline Transformer: Complete Configuration}
+\begin{table}[h]
+\centering
+\caption{Complete baseline Transformer hyperparameters}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Parameter} & \textbf{QED} & \textbf{QCD} \\
+\midrule
+\multicolumn{3}{l}{\textit{Architecture}} \\
+Vocabulary size & 192 & 192 \\
+Embedding dimension ($d_{\text{model}}$) & 128 & 128 \\
+Encoder layers & 3 & 3 \\
+Decoder layers & 3 & 3 \\
+Attention heads ($n_{\text{head}}$) & 4 & 4 \\
+Head dimension & 32 & 32 \\
+FFN dimension & 512 & 512 \\
+Dropout & 0.1 & 0.1 \\
+Activation & ReLU & ReLU \\
+Layer norm type & Pre-LN & Pre-LN \\
+Positional encoding & Sinusoidal & Sinusoidal \\
+Max position & 2200 & 2200 \\
+\midrule
+\multicolumn{3}{l}{\textit{Training}} \\
+Optimizer & AdamW & AdamW \\
+Learning rate & $3 \times 10^{-4}$ & $3 \times 10^{-4}$ \\
+Weight decay & $1 \times 10^{-4}$ & $1 \times 10^{-4}$ \\
+$\beta_1$ & 0.9 & 0.9 \\
+$\beta_2$ & 0.999 & 0.999 \\
+$\epsilon$ & $1 \times 10^{-8}$ & $1 \times 10^{-8}$ \\
+Batch size & 16 & 4 \\
+Gradient accumulation & 1 & 4 \\
+Effective batch size & 16 & 16 \\
+Max epochs & 150 & 750 \\
+Warmup epochs & 15 & 75 \\
+Min LR & $1 \times 10^{-6}$ & $1 \times 10^{-6}$ \\
+LR schedule & Linear + cosine & Linear + cosine \\
+Gradient clipping & 1.0 & 1.0 \\
+Label smoothing & 0.0 & 0.0 \\
+Early stopping patience & 25 & 25 \\
+\midrule
+\multicolumn{3}{l}{\textit{Decoding}} \\
+Strategy & Greedy & Greedy \\
+Max decode length & 1700 & 1700 \\
+\midrule
+\textbf{Total parameters} & \textbf{1,437,696} & \textbf{1,437,696} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Titans MAL: Complete Configuration}
+\begin{table}[h]
+\centering
+\caption{Complete Titans MAL hyperparameters (incremental to baseline)}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Parameter} & \textbf{QED} & \textbf{QCD} \\
+\midrule
+\multicolumn{3}{l}{\textit{(All baseline parameters as above, plus:)}} \\
+\midrule
+\multicolumn{3}{l}{\textit{Memory Module}} \\
+Memory dimension ($d_{\text{mem}}$) & 64 & 64 \\
+Memory learning rate ($\eta_{\text{mem}}$) & $5 \times 10^{-3}$ & $5 \times 10^{-3}$ \\
+Memory momentum ($\beta$) & 0.7 & 0.7 \\
+Memory activation & GELU & GELU \\
+Memory initialization & Xavier uniform & Xavier uniform \\
+Gate $\alpha$ init & 0.0 & 0.0 \\
+Memory reset & Per-sequence & Per-sequence \\
+Surprise target & detach($\seq{h}$) & detach($\seq{h}$) \\
+Update rule & Gradient descent & Gradient descent \\
+\midrule
+\textbf{Memory parameters} & \textbf{+149,763} & \textbf{+149,763} \\
+\textbf{Total parameters} & \textbf{1,587,459} & \textbf{1,587,459} \\
+\textbf{Parameter overhead} & \textbf{+10.4\%} & \textbf{+10.4\%} \\
+\bottomrule
+\end{tabular}
+\end{table}

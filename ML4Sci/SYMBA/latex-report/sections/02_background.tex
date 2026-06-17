@@ -1,0 +1,79 @@
+\section{Background \& Related Work}
+\label{sec:background}
+
+\subsection{Feynman Amplitude Computation in Quantum Field Theory}
+\label{subsec:qft_background}
+
+In quantum field theory, the probability of a scattering process occurring is proportional to the squared amplitude $|\mathcal{M}|^2$, where $\mathcal{M}$ is computed from Feynman diagrams via the Feynman rules. For tree-level processes (no loop corrections), the amplitude is a polynomial expression involving:
+
+\begin{itemize}
+    \item \textbf{Coupling constants:} $e$ (electromagnetic), $g$ (strong), representing interaction strengths
+    \item \textbf{Particle masses:} $m_e$ (electron), $m_\mu$ (muon), $m_u, m_d, \ldots, m_t$ (quarks)
+    \item \textbf{Mandelstam variables:} $s_{ij} = (p_i + p_j)^2$, encoding momentum conservation
+    \item \textbf{Dirac matrices:} $\gamma_{\mu\nu\rho\ldots}$, representing spin structure
+    \item \textbf{Propagators:} $1/(p^2 - m^2)$ terms, often regularized as \tok{reg\_prop}
+\end{itemize}
+
+Computing $|\mathcal{M}|^2 = \mathcal{M} \cdot \mathcal{M}^*$ (where $\mathcal{M}^*$ is the complex conjugate) requires expanding products, simplifying Dirac algebra, and summing over polarization states. Traditional computer algebra systems~\citep{vermaseren2000form,shtabovenko2016feyncalc} automate this but remain computationally expensive, scaling poorly to multi-loop or many-particle processes.
+
+\textbf{Machine learning alternative:} If we treat amplitude expressions as \emph{sequences of tokens} and squared amplitudes as \emph{target translations}, we can frame the problem as supervised seq2seq learning. Success would enable rapid inference via neural networks without symbolic manipulation overhead.
+
+\subsection{Transformer Architectures for Sequence-to-Sequence Tasks}
+\label{subsec:transformers}
+
+The Transformer architecture~\citep{vaswani2017attention} revolutionized seq2seq modeling through self-attention mechanisms that capture long-range dependencies in $\mathcal{O}(n^2)$ time, bypassing the sequential bottleneck of RNNs. An encoder-decoder Transformer consists of:
+
+\begin{enumerate}
+    \item \textbf{Encoder:} Stacked layers of multi-head self-attention and position-wise feed-forward networks (FFNs) that encode the input sequence into contextual representations $\seq{h}_{\text{enc}}$.
+    \item \textbf{Decoder:} Similar layers with \emph{causal} self-attention (preventing future token leakage) and \emph{cross-attention} that attends to encoder outputs $\seq{h}_{\text{enc}}$ while generating tokens autoregressively.
+    \item \textbf{Positional encoding:} Sinusoidal functions or learned embeddings that inject sequence position information, critical since attention is permutation-invariant.
+\end{enumerate}
+
+\textbf{Mathematical formulation:} For input sequence $\seq{x} = (x_1, \ldots, x_T)$ with vocabulary $\vocab$, the model learns:
+\begin{equation}
+P(\seq{y} | \seq{x}) = \prod_{t=1}^{T'} P(y_t | y_{<t}, \seq{x}; \theta)
+\end{equation}
+where $\theta$ represents all learnable parameters. At test time, greedy decoding selects $\hat{y}_t = \argmax_{y \in \vocab} P(y | \hat{y}_{<t}, \seq{x})$ at each step.
+
+Transformers have been successfully applied to symbolic mathematics tasks including integral solving~\citep{lample2019deep}, equation solving~\citep{lample2020deep}, and theorem proving~\citep{polu2020generative}. However, \emph{standard sinusoidal positional encodings degrade at long range} ($>1500$ tokens), limiting performance on sequences with extreme length variation.
+
+\subsection{Neural Memory Architectures}
+\label{subsec:neural_memory}
+
+Recent work on \emph{learning to memorize at test time}~\citep{behrouz2025titans} introduces three architectural variants for augmenting Transformers with persistent memory:
+
+\begin{enumerate}
+    \item \textbf{Memory-as-Context (MAC):} Prepends learnable memory tokens to the input sequence. These tokens evolve through self-attention and serve as a differentiable external memory~\citep{graves2014neural}.
+    
+    \item \textbf{Memory-as-Gate (MAG):} Introduces gating mechanisms that modulate information flow based on a memory state, similar to LSTM memory cells but applied at the layer level.
+    
+    \item \textbf{Memory-as-Layer (MAL):} Inserts a \emph{two-layer MLP memory module} as a residual connection between attention operations. The memory state is updated via \emph{surprise-weighted gradient descent}, where the update magnitude is proportional to the reconstruction error.
+\end{enumerate}
+
+\textbf{MAL formulation:} For hidden state $\seq{h} \in \RR^{T \times d}$ and memory weights $W_1 \in \RR^{d \times d_{\text{mem}}}, W_2 \in \RR^{d_{\text{mem}} \times d}$:
+
+\begin{align}
+\text{Memory read: } \quad & \seq{m}_{\text{out}} = \text{GELU}(\seq{h} W_1) W_2 \\
+\text{Memory update: } \quad & W_2 \leftarrow W_2 - \eta_{\text{mem}} \cdot \nabla_{W_2} \|\seq{m}_{\text{out}} - \seq{v}\|^2 \\
+\text{Residual fusion: } \quad & \seq{h}' = \seq{h} + \tanh(\alpha) \cdot \seq{m}_{\text{out}}
+\end{align}
+
+where $\seq{v}$ is the target representation (detached to prevent interference with backpropagation), $\eta_{\text{mem}}$ is a separate memory learning rate (typically $\sim$17$\times$ faster than backbone LR), and $\alpha$ is a learnable gate parameter.
+
+\textbf{Key advantage over standard attention:} While self-attention has fixed memory capacity determined by sequence length $T$, the MAL memory module provides \emph{persistent state} across tokens that can store long-range dependencies beyond the $\mathcal{O}(T^2)$ attention span. This is particularly beneficial for symbolic tasks where distant tokens (e.g., matching parentheses, index references) must be tracked.
+
+\subsection{Symbolic Mathematics with Neural Networks}
+\label{subsec:symbolic_ml}
+
+Neural approaches to symbolic mathematics have gained traction in recent years:
+
+\begin{itemize}
+    \item \textbf{Integration and differentiation:}~\citet{lample2019deep} trained seq2seq models to solve integrals by framing them as translation tasks, achieving $>$95\% accuracy on complex integrals.
+    \item \textbf{Differential equations:}~\citet{lample2020deep} extended this to solving ordinary differential equations (ODEs) and partial differential equations (PDEs) symbolically.
+    \item \textbf{Symbolic regression:}~\citet{cranmer2020discovering} used graph neural networks to discover governing equations from data, applicable to physics and engineering.
+    \item \textbf{Theorem proving:}~\citet{polu2020generative} demonstrated Transformers can generate formal proofs in interactive theorem provers like Lean.
+\end{itemize}
+
+\textbf{Squared amplitude prediction is distinct} from these tasks in two ways: (1) physics expressions use domain-specific notation (Dirac matrices, Mandelstam variables) requiring custom tokenization, and (2) the problem exhibits extreme length disparity between physics models (QED median: 103 tokens; QCD median: 246 tokens), necessitating specialized architectures~\citep{press2022train}.
+
+To our knowledge, this work represents the \textbf{first application of Titans neural memory to symbolic physics computation} and the first systematic evaluation of seq2seq models for squared Feynman amplitude prediction.

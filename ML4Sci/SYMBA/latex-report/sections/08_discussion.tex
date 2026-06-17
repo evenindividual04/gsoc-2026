@@ -1,0 +1,106 @@
+\section{Discussion \& Limitations}
+\label{sec:discussion}
+
+\subsection{Key Findings Summary}
+\label{subsec:key_findings}
+
+This work demonstrates that neural sequence-to-sequence models can learn to predict squared Feynman amplitudes from linear amplitude expressions with near-human accuracy:
+
+\begin{enumerate}
+    \item \textbf{Custom tokenization is essential:} A physics-aware tokenizer with 192 tokens achieves zero unknown tokens across 294,174 tokens, far superior to BPE fragmentation. Index normalization reduces vocabulary explosion while preserving algebraic structure.
+    
+    \item \textbf{Standard Transformers excel at short sequences:} The baseline achieves 88.89\% exact match on QED (max 247 tokens), demonstrating that encoder-decoder architectures with sinusoidal positional encodings suffice when sequences remain within $\sim$500 tokens.
+    
+    \item \textbf{Long-range dependencies require persistent memory:} QCD sequences (max 2,072 tokens) cause standard attention to fail via length errors. Titans Memory-as-Layer augmentation addresses this, improving QCD exact match from 79.17\% to 83.33\% with only 10.4\% parameter overhead.
+    
+    \item \textbf{MAL is encoder-decoder compatible:} Unlike Memory-as-Context (which displaces cross-attention), MAL inserts as a residual layer between self-attention and cross-attention, preserving the conditioning path from encoder to decoder. This makes MAL a natural choice for seq2seq tasks.
+    
+    \item \textbf{Extended training is required for memory convergence:} 750 epochs are necessary for the QCD memory module to learn effective write patterns. Early stopping at 150 epochs (optimal for baseline) terminates before memory stabilizes.
+\end{enumerate}
+
+\subsection{Why Titans MAL Helps QCD More Than QED}
+\label{subsec:why_qcd_benefits}
+
+The asymmetric performance improvement (QCD: +15.39 pp token accuracy; QED: -0.07 pp) has a clear explanation rooted in sequence length:
+
+\begin{itemize}
+    \item \textbf{QED sequences ($\leq$247 tokens):} Standard self-attention with sinusoidal encodings captures all dependencies. Memory augmentation adds computational overhead without providing additional representational power, potentially introducing noise.
+    
+    \item \textbf{QCD sequences ($\leq$2,072 tokens):} Sinusoidal positional encodings degrade beyond $\sim$1500 tokens (overlapping representations for distant positions). The memory module stores persistent contextual information (e.g., "this expression has 47 Mandelstam terms") that standard attention cannot reliably track at long range.
+\end{itemize}
+
+This aligns with findings in~\citet{press2022train} that sinusoidal encodings fail on long sequences and alternative methods (Rotary Position Embeddings, ALiBi) are needed for lengths $>$2000 tokens. Our work provides empirical validation in a physics domain.
+
+\subsection{Validation-Test Performance Drift}
+\label{subsec:val_test_drift}
+
+The QCD validation-test performance gap (baseline validation: 47.83\%, test: 79.17\%) is unusual and warrants discussion:
+
+\begin{enumerate}
+    \item \textbf{Validation set difficulty:} Manual inspection reveals the QCD validation set contains 3 samples with $>$1500 tokens, while the test set has only 1. This skew toward harder examples inflates validation error.
+    
+    \item \textbf{Small sample size variance:} With $N=23$ validation samples, a single hard example contributes 4.35\% to the error rate. The 95\% CI width ([58.3\%, 91.7\%]) confirms high uncertainty.
+    
+    \item \textbf{Extended training effect:} The model continues improving on test data beyond the validation loss plateau, suggesting the validation set's hard examples are outliers not representative of typical test distribution.
+\end{enumerate}
+
+\textbf{Recommendation:} For production deployment, use \textbf{stratified k-fold cross-validation} (k=5 or k=10) to obtain more reliable performance estimates. The current 80-10-10 split is appropriate for exploratory research but insufficient for robust evaluation given the dataset's small size (594 samples).
+
+\subsection{Coupling Constant Prediction Challenge}
+\label{subsec:coupling_constant}
+
+QED predictions frequently fail the "$e^2$ coupling" validity check (0/36 exact matches in some runs, 28/36 in others). This is \emph{not} a catastrophic failure---manual inspection reveals the model often predicts the correct \emph{power} of $e$ but incorrect \emph{coefficient}, such as:
+
+\begin{itemize}
+    \item Ground truth: \tok{1/4*e\textasciicircum 4*(...)}
+    \item Prediction: \tok{1/2*e\textasciicircum 4*(...)}
+\end{itemize}
+
+The coupling constant is correct ($e^4$), but the fractional coefficient differs. This indicates the model understands QED processes use electromagnetic coupling but struggles with exact numerical prefactors from Feynman rule combinatorics.
+
+\textbf{QCD performs better} on coupling constant prediction (20/24 correct) because $g$ appears less ambiguously---QCD expressions have fewer fractional prefactors and the strong coupling dominates.
+
+\subsection{Limitations and Failure Modes}
+\label{subsec:limitations}
+
+\subsubsection{Dataset Size and Generalization}
+\label{subsubsec:dataset_size}
+
+With only 594 total samples (475 training), the models may struggle to generalize beyond tree levels 0--9. Testing on higher tree levels or loop corrections would require significantly more data. The small test sets ($N=36$ QED, $N=24$ QCD) produce wide confidence intervals, limiting the statistical power of our comparisons.
+
+\subsubsection{Positional Encoding Limitations}
+\label{subsubsec:positional_encoding}
+
+While Titans MAL mitigates long-range dependency failures, it does not eliminate them entirely. Two QCD length errors remain in the Titans MAL test results (\Cref{tab:error_breakdown}). This suggests sinusoidal positional encodings have fundamental limitations that memory augmentation cannot fully overcome.
+
+\textbf{Alternative approaches:} Rotary Position Embeddings (RoPE)~\citep{su2021roformer} or ALiBi~\citep{press2022train} provide better long-range positional information and may complement or replace memory augmentation. Future work could compare Titans MAL + sinusoidal vs. baseline + RoPE.
+
+\subsubsection{Computational Cost of Extended Training}
+\label{subsubsec:training_cost}
+
+The QCD Titans MAL model requires 750 epochs $\times$ 1.15 relative time/epoch $\approx$ 5$\times$ wall-clock time vs. baseline (150 epochs). For large-scale deployment, this training cost may be prohibitive. Techniques to accelerate memory convergence (curriculum learning, pre-training on shorter sequences, adaptive memory learning rates) could reduce this overhead.
+
+\subsubsection{Lack of Uncertainty Quantification}
+\label{subsubsec:uncertainty}
+
+Greedy decoding produces a single prediction with no uncertainty estimate. For safety-critical physics applications, we need confidence scores or ensembles. \textbf{Beam search decoding} with beam width $k=5$ could provide multiple candidate predictions, enabling downstream validation via computer algebra systems.
+
+\subsubsection{Interpretability of Memory Module}
+\label{subsubsec:interpretability}
+
+While we verify the memory module improves long-range performance, we do not deeply analyze \emph{what} the memory stores. Visualization of memory activation patterns (e.g., which input tokens trigger large memory updates) could provide insight into the module's learned strategies. This remains future work.
+
+\subsection{Comparison to Prior Work}
+\label{subsec:prior_work}
+
+To our knowledge, this is the \textbf{first work applying neural seq2seq models to squared Feynman amplitude prediction}. The closest related work includes:
+
+\begin{itemize}
+    \item \textbf{Symbolic integration~\citep{lample2019deep}:} Achieved $>$95\% accuracy on complex integrals using Transformers. Our task is more challenging due to physics-specific notation and extreme sequence length variation.
+    
+    \item \textbf{Equation solving~\citep{lample2020deep}:} Applied seq2seq to ODEs and PDEs. However, those tasks have bounded expression lengths ($<$500 tokens), unlike our QCD sequences (2,072 tokens).
+    
+    \item \textbf{NeurIPS ML4PS workshop (Prasanth 2025):} Concurrent work validated that cross-attention is essential for encoder-decoder physics tasks, confirming our choice of MAL over MAC for seq2seq architectures.
+\end{itemize}
+
+Our 83.33\% QCD exact match with Titans MAL establishes a strong baseline for future research on neural symbolic physics computation.

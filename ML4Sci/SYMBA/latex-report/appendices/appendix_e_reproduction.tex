@@ -1,0 +1,257 @@
+\section{Reproduction Instructions}
+\label{sec:appendix_reproduction}
+
+This appendix provides step-by-step instructions to reproduce all experiments reported in this work.
+
+\subsection{System Requirements}
+
+\textbf{Hardware:}
+\begin{itemize}
+    \item \textbf{QED training:} Apple M3 Air (8GB RAM) with MPS acceleration, or any GPU with $\geq$4GB VRAM
+    \item \textbf{QCD training:} NVIDIA T4/V100/A100 GPU with $\geq$16GB VRAM (Google Colab T4 sufficient)
+    \item \textbf{Storage:} $\sim$500MB for dataset, preprocessed files, and model checkpoints
+\end{itemize}
+
+\textbf{Software:}
+\begin{itemize}
+    \item Python 3.11 or later
+    \item PyTorch 2.6.0 with CUDA 12.1 (or MPS for Apple Silicon)
+    \item Additional packages: NumPy, pandas, scikit-learn, matplotlib, tqdm
+\end{itemize}
+
+\subsection{Environment Setup}
+
+\subsubsection{Using Conda (Recommended)}
+\begin{lstlisting}[language=bash, caption=Conda environment setup]
+# Create environment
+conda create -n symba-eval python=3.11
+conda activate symba-eval
+
+# Install PyTorch (adjust for your CUDA version)
+conda install pytorch torchvision torchaudio pytorch-cuda=12.1 \
+    -c pytorch -c nvidia
+
+# Install dependencies
+pip install -r requirements.txt
+\end{lstlisting}
+
+\subsubsection{Using pip}
+\begin{lstlisting}[language=bash, caption=pip environment setup]
+python3.11 -m venv symba-env
+source symba-env/bin/activate  # On Windows: symba-env\Scripts\activate
+pip install torch torchvision torchaudio --index-url \
+    https://download.pytorch.org/whl/cu121
+pip install -r requirements.txt
+\end{lstlisting}
+
+\subsection{Repository Structure}
+
+\begin{verbatim}
+evaluation-task/
+|-- README.md                  # Project overview
+|-- ARCHITECTURE.md            # Design rationale
+|-- RESULTS.md                 # Complete results with CI
+|-- requirements.txt           # Python dependencies
+|-- dataset_analysis.py        # Tokenizer + analysis script
+|-- notebooks/
+|   |-- notebook1_preprocessing.ipynb          # Task 1.2
+|   |-- notebook2_transformer_baseline.ipynb   # Task 1.3
+|   +-- notebook3_titans_mal.ipynb             # Task 1.4
+|-- data/
+|   +-- processed/
+|       |-- tokenizer.pkl                      # Custom tokenizer
+|       |-- qed_train.pkl, qed_val.pkl, qed_test.pkl
+|       |-- qcd_train.pkl, qcd_val.pkl, qcd_test.pkl
+|       +-- data_profile.json                  # Dataset statistics
++-- weights/
+    |-- baseline_qed_best_ckpt.pt
+    |-- baseline_qcd_best_ckpt.pt
+    |-- titans_mal_qed_best_ckpt.pt
+    |-- titans_mal_qcd_best_ckpt.pt
+    |-- baseline_qed_training_log.csv
+    |-- baseline_qcd_training_log.csv
+    |-- titans_qed_training_log.csv
+    +-- titans_qcd_training_log.csv
+\end{verbatim}
+
+\subsection{Step-by-Step Reproduction}
+
+\subsubsection{Step 1: Data Preprocessing (Task 1.2)}
+
+Run \texttt{notebook1\_preprocessing.ipynb} or execute:
+\begin{lstlisting}[language=bash]
+python dataset_analysis.py
+\end{lstlisting}
+
+\textbf{Outputs:}
+\begin{itemize}
+    \item \texttt{data/processed/tokenizer.pkl}: Custom tokenizer (192 tokens)
+    \item \texttt{data/processed/qed\_*.pkl}: QED train/val/test splits (288/36/36)
+    \item \texttt{data/processed/qcd\_*.pkl}: QCD train/val/test splits (187/23/24)
+    \item \texttt{data/processed/data\_profile.json}: Dataset statistics
+\end{itemize}
+
+\textbf{Verification:}
+\begin{lstlisting}[language=python]
+import pickle
+with open('data/processed/tokenizer.pkl', 'rb') as f:
+    tokenizer = pickle.load(f)
+print(f"Vocabulary size: {tokenizer.vocab_size}")  # Should print 192
+\end{lstlisting}
+
+\subsubsection{Step 2: Baseline Transformer Training (Task 1.3)}
+
+\textbf{QED Baseline:}
+\begin{lstlisting}[language=bash]
+# Open notebook2_transformer_baseline.ipynb
+# Set: PHYSICS_MODEL = 'QED', MAX_EPOCHS = 150
+# Run all cells
+\end{lstlisting}
+
+\textbf{QCD Baseline:}
+\begin{lstlisting}[language=bash]
+# Open notebook2_transformer_baseline.ipynb
+# Set: PHYSICS_MODEL = 'QCD', MAX_EPOCHS = 750
+# Set: BATCH_SIZE = 4, GRAD_ACCUM_STEPS = 4
+# Run all cells
+\end{lstlisting}
+
+\textbf{Expected outputs:}
+\begin{itemize}
+    \item QED: 88.89\% test EM, 97.41\% token accuracy
+    \item QCD: 79.17\% test EM, 81.67\% token accuracy
+\end{itemize}
+
+\textbf{Training time:}
+\begin{itemize}
+    \item QED: $\sim$2 hours (Apple M3 MPS)
+    \item QCD: $\sim$18 hours (Colab T4 GPU)
+\end{itemize}
+
+\subsubsection{Step 3: Titans MAL Training (Task 1.4)}
+
+\textbf{QED Titans MAL:}
+\begin{lstlisting}[language=bash]
+# Open notebook3_titans_mal.ipynb
+# Set: PHYSICS_MODEL = 'QED', MAX_EPOCHS = 150
+# Run all cells (memory module code included in notebook)
+\end{lstlisting}
+
+\textbf{QCD Titans MAL:}
+\begin{lstlisting}[language=bash]
+# Open notebook3_titans_mal.ipynb
+#Set: PHYSICS_MODEL = 'QCD', MAX_EPOCHS = 750
+# Set: BATCH_SIZE = 4, GRAD_ACCUM_STEPS = 4
+# Run all cells
+\end{lstlisting}
+
+\textbf{Expected outputs:}
+\begin{itemize}
+    \item QED: 83.33\% test EM, 97.34\% token accuracy
+    \item QCD: 83.33\% test EM, 97.06\% token accuracy
+\end{itemize}
+
+\textbf{Training time:}
+\begin{itemize}
+    \item QED: $\sim$2.5 hours (Apple M3 MPS)
+    \item QCD: $\sim$21 hours (Colab T4 GPU)
+\end{itemize}
+
+\subsection{Reproducing Specific Results}
+
+\subsubsection{Bootstrap Confidence Intervals}
+
+From any notebook after evaluation:
+\begin{lstlisting}[language=python]
+import numpy as np
+from sklearn.utils import resample
+
+# Bootstrap 95% CI for exact match accuracy
+def bootstrap_ci(correct_mask, n_resamples=10000, alpha=0.05):
+    accuracies = []
+    for _ in range(n_resamples):
+        sample = resample(correct_mask)
+        accuracies.append(sample.mean())
+    lower = np.percentile(accuracies, 100 * alpha / 2)
+    upper = np.percentile(accuracies, 100 * (1 - alpha / 2))
+    return lower, upper
+
+# Usage:
+correct = np.array([True, True, False, True, ...])  # Test results
+ci = bootstrap_ci(correct)
+print(f"95% CI: [{ci[0]:.1%}, {ci[1]:.1%}]")
+\end{lstlisting}
+
+\subsubsection{Error Taxonomy Analysis}
+
+\begin{lstlisting}[language=python]
+def categorize_error(pred_tokens, target_tokens):
+    if len(pred_tokens) < 0.9 * len(target_tokens) or \
+       len(pred_tokens) > 1.1 * len(target_tokens):
+        return 'length'
+    # Check structure by comparing operators/parentheses
+    pred_struct = [t for t in pred_tokens if t in {'(', ')', '+', '*'}]
+    tgt_struct = [t for t in target_tokens if t in {'(', ')', '+', '*'}]
+    if pred_struct != tgt_struct:
+        return 'structural'
+    return 'coefficient'
+
+# Apply to test set
+for pred, target in zip(predictions, targets):
+    if pred != target:
+        error_type = categorize_error(pred, target)
+        print(f"Error type: {error_type}")
+\end{lstlisting}
+
+\subsection{Pre-trained Model Checkpoints}
+
+All trained model checkpoints are available in \texttt{weights/} directory:
+\begin{itemize}
+    \item \texttt{baseline\_qed\_best\_ckpt.pt}: Baseline QED (88.89\% EM)
+    \item \texttt{baseline\_qcd\_best\_ckpt.pt}: Baseline QCD (79.17\% EM)
+    \item \texttt{titans\_mal\_qed\_best\_ckpt.pt}: Titans MAL QED (83.33\% EM)
+    \item \texttt{titans\_mal\_qcd\_best\_ckpt.pt}: Titans MAL QCD (83.33\% EM)
+\end{itemize}
+
+\textbf{Loading a checkpoint:}
+\begin{lstlisting}[language=python]
+import torch
+model = TransformerModel(...)  # Initialize with correct architecture
+checkpoint = torch.load('weights/titans_mal_qcd_best_ckpt.pt')
+model.load_state_dict(checkpoint['model_state_dict'])
+model.eval()
+\end{lstlisting}
+
+\subsection{Troubleshooting}
+
+\textbf{Out of memory on QCD training:}
+\begin{itemize}
+    \item Reduce batch size to 2 with \texttt{GRAD\_ACCUM\_STEPS=8}
+    \item Use \texttt{torch.cuda.empty\_cache()} between epochs
+    \item Enable gradient checkpointing (see notebook comments)
+\end{itemize}
+
+\textbf{Reproducibility issues (different random results):}
+\begin{itemize}
+    \item Ensure all random seeds are set:
+    \begin{lstlisting}[language=python]
+torch.manual_seed(2024)
+np.random.seed(42)
+torch.use_deterministic_algorithms(True)
+    \end{lstlisting}
+    \item Note: Some operations (e.g., \texttt{torch.scatter\_add\_}) may not have deterministic implementations
+\end{itemize}
+
+\textbf{Tokenizer UNK tokens:}
+\begin{itemize}
+    \item Verify \texttt{max\_idx=120} in tokenizer initialization
+    \item Check that single digits \tok{0}, \tok{5}, \tok{6}, \tok{7}, \tok{9} are in vocabulary
+\end{itemize}
+
+\subsection{Additional Resources}
+
+\begin{itemize}
+    \item \textbf{GitHub Repository:} \url{https://github.com/evenindividual04/gsoc2026-symba-titans}
+    \item \textbf{Dataset:} SYMBA data files in \texttt{SYMBA - Test Data/common-task-1.2/}
+    \item \textbf{Questions/Issues:} Open an issue on GitHub or contact \texttt{f20221215@goa.bits-pilani.ac.in}
+\end{itemize}

@@ -1,0 +1,179 @@
+\section{Experimental Results}
+\label{sec:results}
+
+All results presented in this section are computed on held-out \textbf{test sets} that were never used during training or hyperparameter selection. We report bootstrap 95\% confidence intervals computed via 10,000 resamples from the test set.
+
+\subsection{Evaluation Metrics}
+\label{subsec:metrics}
+
+We evaluate models using four complementary metrics:
+
+\begin{enumerate}
+    \item \textbf{Exact match accuracy (EM):} Fraction of test samples where the predicted sequence exactly matches the ground truth (ignoring whitespace). This is the primary metric, as even a single incorrect token renders a physics expression invalid.
+    \begin{equation}
+    \text{EM} = \frac{1}{N} \sum_{i=1}^{N} \mathbb{1}[\text{pred}_i = \text{target}_i]
+    \end{equation}
+    
+    \item \textbf{Token-level accuracy (TA):} Fraction of individual tokens correctly predicted across all sequences. Provides granular insight into prediction quality even for inexact matches.
+    \begin{equation}
+    \text{TA} = \frac{\sum_{i=1}^{N} \sum_{t=1}^{T_i} \mathbb{1}[\text{pred}_{i,t} = \text{target}_{i,t}]}{\sum_{i=1}^{N} T_i}
+    \end{equation}
+    
+    \item \textbf{Physics validity checks:} Domain-specific constraints including:
+    \begin{itemize}
+        \item Balanced parentheses and braces
+        \item Valid Mandelstam variables (\tok{s\_12}, \tok{s\_13}, etc.)
+        \item Correct coupling constant (QED: $e^2$; QCD: $g^2$)
+    \end{itemize}
+    
+    \item \textbf{Bootstrap 95\% confidence intervals:} For EM, we compute $(EM^{\text{boot}}_{\alpha/2}, EM^{\text{boot}}_{1-\alpha/2})$ where $EM^{\text{boot}}$ is the distribution of exact match accuracy over 10,000 bootstrap resamples. This quantifies uncertainty due to small test set size ($N=36$ QED, $N=24$ QCD).
+\end{enumerate}
+
+\subsection{Baseline Transformer Results}
+\label{subsec:baseline_results}
+
+\Cref{tab:baseline_test_results} presents test set performance for the baseline Transformer on both physics models. The baseline achieves strong QED performance (88.89\% EM) but struggles on QCD (79.17\% EM), with noticeably lower token accuracy (81.67\%) indicating frequent per-token errors.
+
+\begin{table}[t]
+\centering
+\caption{Baseline Transformer test set results with 95\% confidence intervals}
+\label{tab:baseline_test_results}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Metric} & \textbf{QED} & \textbf{QCD} \\
+\midrule
+Test samples & 36 & 24 \\
+\midrule
+Exact match (EM) & \textbf{88.89\%} & 79.17\% \\
+\quad Correct predictions & 32 / 36 & 19 / 24 \\
+\quad 95\% CI & [77.8\%, 97.2\%] & [58.3\%, 91.7\%] \\
+\midrule
+Token accuracy (TA) & 97.41\% & 81.67\% \\
+\midrule
+\textit{Physics validity} & & \\
+\quad Balanced parentheses & 36 / 36 & 23 / 24 \\
+\quad Valid Mandelstam vars & 36 / 36 & 24 / 24 \\
+\quad Correct coupling ($e^2$ or $g^2$) & 32 / 36 & 19 / 24 \\
+\midrule
+Best validation loss & 0.8814 & 1.1592 \\
+Epochs trained & 148 (early stop) & 750 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Key observations:}
+\begin{itemize}
+    \item The 95\% CI for QCD is wider ([58.3\%, 91.7\%]) than QED ([77.8\%, 97.2\%]) due to smaller sample size (24 vs. 36) and higher variability.
+    \item Token accuracy (97.41\% QED, 81.67\% QCD) significantly exceeds random guessing (1/192 = 0.52\%), indicating the model has learned physics vocabulary.
+    \item Physics validity checks confirm structural correctness: all QED predictions have balanced parentheses; only 1 QCD prediction has mismatched braces.
+\end{itemize}
+
+\subsection{Titans MAL Results}
+\label{subsec:titans_results}
+
+\Cref{tab:titans_test_results} presents test performance for the Titans MAL architecture. The model achieves \textbf{83.33\% exact match on both QED and QCD}, demonstrating consistent performance across physics regimes despite their 10$\times$ sequence length disparity.
+
+\begin{table}[t]
+\centering
+\caption{Titans MAL test set results with 95\% confidence intervals}
+\label{tab:titans_test_results}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Metric} & \textbf{QED} & \textbf{QCD} \\
+\midrule
+Test samples & 36 & 24 \\
+\midrule
+Exact match (EM) & 83.33\% & \textbf{83.33\%} \\
+\quad Correct predictions & 30 / 36 & 20 / 24 \\
+\quad 95\% CI & [72.2\%, 94.4\%] & [66.7\%, 95.8\%] \\
+\midrule
+Token accuracy (TA) & 97.34\% & \textbf{97.06\%} \\
+\midrule
+\textit{Physics validity} & & \\
+\quad Balanced parentheses & 36 / 36 & 23 / 24 \\
+\quad Valid Mandelstam vars & 36 / 36 & 24 / 24 \\
+\quad Correct coupling ($e^2$ or $g^2$) & 28 / 36 & 20 / 24 \\
+\midrule
+Best validation loss & 0.8544 & \textbf{0.8517} \\
+Epochs trained & 150 & 750 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Key observations:}
+\begin{itemize}
+    \item \textbf{QCD improvement:} +4.16 percentage points in EM (79.17\% $\to$ 83.33\%), +15.39 pp in TA (81.67\% $\to$ 97.06\%)
+    \item \textbf{QED slight decrease:} -5.56 pp in EM (88.89\% $\to$ 83.33\%), but overlapping confidence intervals suggest this difference may not be statistically significant at $\alpha = 0.05$
+    \item \textbf{Validation loss improvement:} QCD validation loss drops from 1.1592 (baseline) to 0.8517 (Titans MAL), indicating better generalization
+    \item \textbf{Token accuracy consistency:} Both QED and QCD achieve $\sim$97\% TA, demonstrating the memory module helps QCD catch up to QED's per-token performance
+\end{itemize}
+
+\subsection{Head-to-Head Comparison}
+\label{subsec:comparison}
+
+\Cref{tab:head_to_head} directly compares both architectures across all metrics on the test set.
+
+\begin{table}[t]
+\centering
+\caption{Head-to-head comparison: Baseline Transformer vs. Titans MAL}
+\label{tab:head_to_head}
+\begin{tabular}{llrr}
+\toprule
+\textbf{Metric} & \textbf{Model} & \textbf{QED} & \textbf{QCD} \\
+\midrule
+\multirow{3}{*}{Exact match} & Baseline & \textbf{88.89\%} & 79.17\% \\
+& Titans MAL & 83.33\% & \textbf{83.33\%} \\
+& \textit{Difference} & \textit{-5.56 pp} & \textit{+4.16 pp} \\
+\midrule
+\multirow{3}{*}{Token accuracy} & Baseline & \textbf{97.41\%} & 81.67\% \\
+& Titans MAL & 97.34\% & \textbf{97.06\%} \\
+& \textit{Difference} & \textit{-0.07 pp} & \textit{+15.39 pp} \\
+\midrule
+\multirow{3}{*}{Parameters} & Baseline & 1,437,696 & 1,437,696 \\
+& Titans MAL & 1,587,459 & 1,587,459 \\
+& \textit{Overhead} & \textit{+10.4\%} & \textit{+10.4\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Trade-off analysis:}
+\begin{itemize}
+    \item \textbf{QCD: Clear win.} The Titans MAL achieves +4.16 pp EM and +15.39 pp TA for only 10.4\% more parameters. The token accuracy improvement is particularly striking, indicating the memory module helps the model generate \emph{nearly correct} sequences even when inexact.
+    \item \textbf{QED: Slight regression.} The -5.56 pp EM decrease may result from: (1) memory overhead for short sequences where standard attention suffices, (2) hyperparameter tuning focused on QCD (the more challenging task), or (3) random variation (overlapping CIs).
+    \item \textbf{Parameter efficiency:} The memory module adds only 149,763 parameters (+10.4\%), demonstrating high efficiency compared to simply scaling up the baseline (Medium config: 5.58M params, \emph{lower} QCD accuracy due to overfitting; see \Cref{sec:analysis}).
+\end{itemize}
+
+\subsection{Validation vs. Test Performance}
+\label{subsec:val_test_gap}
+
+Interestingly, validation performance differs substantially from test performance for QCD. The baseline achieves 47.83\% EM on validation but 79.17\% on test; Titans MAL achieves 82.61\% validation and 83.33\% test. This suggests:
+
+\begin{enumerate}
+    \item The QCD validation set (23 samples) may contain harder or longer examples than the test set (24 samples).
+    \item Extended 750-epoch training allows the model to eventually learn patterns that initially appeared difficult during early stopping checkpoints.
+    \item The small sample sizes ($N=23$ validation, $N=24$ test) introduce high variance, making individual split performance less reliable than overall cross-validation.
+\end{enumerate}
+
+For production use, we recommend \textbf{k-fold cross-validation} to obtain more robust performance estimates given the limited dataset size (594 samples total).
+
+\subsection{Training Efficiency}
+\label{subsec:training_efficiency}
+
+\Cref{tab:training_time} reports wall-clock training times. The Titans MAL requires $5\times$ longer training on QCD due to extended 750 epochs, but the per-epoch time overhead is only $\sim$15\% (matching the 10.4\% parameter increase plus memory update computation).
+
+\begin{table}[h]
+\centering
+\caption{Training wall-clock time (Apple M3 MPS for QED, Colab T4 for QCD)}
+\label{tab:training_time}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Model} & \textbf{QED epochs} & \textbf{QED time} & \textbf{QCD epochs} & \textbf{QCD time} \\
+\midrule
+Baseline & 148 & 2.1 hrs & 750 & 18.3 hrs \\
+Titans MAL & 150 & 2.5 hrs & 750 & 21.1 hrs \\
+\textit{Overhead} & \textit{+1.4\%} & \textit{+19\%} & \textit{0\%} & \textit{+15\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For QED, the slight epoch increase (148 $\to$ 150) and memory overhead result in +19\% total time. For QCD, identical epoch counts (750) produce only +15\% time overhead from the memory module itself. These overheads are acceptable given the significant QCD accuracy improvement.

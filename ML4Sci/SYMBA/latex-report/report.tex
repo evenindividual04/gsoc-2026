@@ -1,0 +1,159 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================================
+% PACKAGES
+% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{subcaption}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{natbib}
+\usepackage{url}
+
+% Page geometry
+\geometry{margin=1in}
+
+% Graphics path
+\graphicspath{{figures/}}
+
+% ============================================================================
+% CUSTOM COMMANDS & NOTATION
+% ============================================================================
+\newcommand{\seq}[1]{\mathbf{#1}}
+\newcommand{\tok}[1]{\texttt{#1}}
+\newcommand{\idx}[1]{\texttt{IDX\_#1}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\vocab}{\mathcal{V}}
+\newcommand{\argmax}{\operatorname{argmax}}
+\newcommand{\argmin}{\operatorname{argmin}}
+
+% Listings configuration for Python code
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    captionpos=b
+}
+
+% ============================================================================
+% TITLE PAGE
+% ============================================================================
+\title{%
+  \textbf{Titans Neural Memory for\\Symbolic Squared Amplitude Prediction}\\[0.5em]
+  \large GSoC 2026 Evaluation Task — ML4Sci SYMBA\\
+  Tasks 1.2, 2, and 3.4%
+}
+
+\author{%
+  Anmol Sen\\[0.5em]
+  \small\href{mailto:f20221215@goa.bits-pilani.ac.in}{f20221215@goa.bits-pilani.ac.in}%
+  \thanks{GitHub Repository: \url{https://github.com/evenindividual04/gsoc2026-symba-titans}}%
+}
+
+\date{February 27, 2026}
+
+% ============================================================================
+% DOCUMENT
+% ============================================================================
+\begin{document}
+
+\maketitle
+
+% ============================================================================
+% ABSTRACT
+% ============================================================================
+\begin{abstract}
+This report presents a comprehensive evaluation of neural sequence-to-sequence models for symbolic squared amplitude prediction in quantum field theory, completed as part of the Google Summer of Code 2026 ML4Sci SYMBA project. We address the complete evaluation pipeline spanning Tasks 1.2 (dataset preprocessing and tokenization), Task 2 (baseline Transformer model), and Task 3.4 (Titans Memory-as-Layer architecture).
+
+We frame the computation of squared Feynman amplitudes as a machine translation problem, transforming linear amplitude expressions into their squared forms across Quantum Electrodynamics (QED) and Quantum Chromodynamics (QCD) processes. Three key innovations emerge from this work: (1) a physics-aware custom tokenizer achieving zero unknown tokens across 294,174 tokens through greedy longest-match parsing, (2) deterministic index normalization that maps arbitrary intermediate variables to canonical forms, and (3) the first application of Titans Memory-as-Layer (MAL) architecture to symbolic physics tasks.
+
+Our baseline Transformer achieves 88.89\% exact match accuracy on QED and 79.17\% on QCD (dataset: 594 samples, tree levels 0--9, 80-10-10 split). The Titans MAL architecture, with only 10.4\% parameter overhead (+149,763 parameters), achieves 83.33\% exact match on both physics models, demonstrating significant QCD improvement (+15.39 percentage points in token accuracy) by addressing long-range dependency failures in standard attention mechanisms. Comprehensive ablation studies validate architectural choices, while detailed error analysis reveals that 62.5\% of QCD failures are length errors—precisely the failure mode Titans MAL is designed to mitigate.
+
+\noindent\textbf{Keywords:} Neural sequence-to-sequence models, Titans architecture, quantum field theory, symbolic computation, Feynman amplitudes, custom tokenization, memory-augmented networks
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+% 1. INTRODUCTION
+% ============================================================================
+\input{sections/01_introduction}
+
+% ============================================================================
+% 2. BACKGROUND & RELATED WORK
+% ============================================================================
+\input{sections/02_background}
+
+% ============================================================================
+% 3. DATASET & TOKENIZATION
+% ============================================================================
+\input{sections/03_dataset}
+
+% ============================================================================
+% 4. BASELINE TRANSFORMER ARCHITECTURE
+% ============================================================================
+\input{sections/04_baseline}
+
+% ============================================================================
+% 5. TITANS MEMORY-AS-LAYER ARCHITECTURE
+% ============================================================================
+\input{sections/05_titans}
+
+% ============================================================================
+% 6. EXPERIMENTAL RESULTS
+% ============================================================================
+\input{sections/06_results}
+
+% ============================================================================
+% 7. ERROR ANALYSIS & ABLATIONS
+% ============================================================================
+\input{sections/07_analysis}
+
+% ============================================================================
+% 8. DISCUSSION & LIMITATIONS
+% ============================================================================
+\input{sections/08_discussion}
+
+% ============================================================================
+% 9. CONCLUSION & FUTURE WORK
+% ============================================================================
+\input{sections/09_conclusion}
+
+% ============================================================================
+% BIBLIOGRAPHY
+% ============================================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% ============================================================================
+% APPENDICES
+% ============================================================================
+\appendix
+\input{appendices/appendix_a_hyperparameters}
+\input{appendices/appendix_b_vocabulary}
+\input{appendices/appendix_c_training_curves}
+\input{appendices/appendix_d_examples}
+\input{appendices/appendix_e_reproduction}
+
+\end{document}

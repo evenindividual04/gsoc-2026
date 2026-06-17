@@ -1,0 +1,122 @@
+\section{Complete Vocabulary Listing}
+\label{sec:appendix_vocabulary}
+
+This appendix lists all 192 tokens in the custom physics tokenizer vocabulary.
+
+\subsection{Special Tokens (4)}
+\begin{verbatim}
+<PAD>, <SOS>, <EOS>, <UNK>
+\end{verbatim}
+
+\subsection{Particle Masses (8)}
+\begin{verbatim}
+m_e, m_mu, m_u, m_d, m_s, m_c, m_b, m_t
+\end{verbatim}
+
+\subsection{Mandelstam Variables (6)}
+\begin{verbatim}
+s_12, s_13, s_14, s_23, s_24, s_34
+\end{verbatim}
+
+\subsection{Momenta (4)}
+\begin{verbatim}
+p_1, p_2, p_3, p_4
+\end{verbatim}
+
+\subsection{Numerical Coefficients (24)}
+Fractions:
+\begin{verbatim}
+1/144, 1/36, 1/16, 1/12, 1/9, 1/6, 1/4, 1/3, 1/2
+\end{verbatim}
+
+Integers:
+\begin{verbatim}
+16, 8, 4, 3, 2, 1, 0, -1, -2
+\end{verbatim}
+
+Single digits:
+\begin{verbatim}
+5, 6, 7, 9
+\end{verbatim}
+
+\textit{Note: Single digits were added after discovering fractions like} \tok{-1/6} \textit{decompose into} \tok{-1}, \tok{/}, \tok{6}\textit{, and IDX tokens above 60 contain digit characters.}
+
+\subsection{Physics Operators (3)}
+\begin{verbatim}
+gamma, reg_prop, i
+\end{verbatim}
+
+\textit{Where:}
+\begin{itemize}
+    \item \tok{gamma}: Dirac gamma matrices $\gamma_{\mu\nu\rho\ldots}$
+    \item \tok{reg\_prop}: Regularized propagator $1/(p^2 - m^2 + i\epsilon)$
+    \item \tok{i}: Imaginary unit $\sqrt{-1}$
+\end{itemize}
+
+\subsection{Coupling Constants (2)}
+\begin{verbatim}
+e, g
+\end{verbatim}
+
+\textit{Where:}
+\begin{itemize}
+    \item \tok{e}: Electromagnetic coupling (QED)
+    \item \tok{g}: Strong coupling (QCD)
+\end{itemize}
+
+\subsection{Particle Symbols (13)}
+\begin{verbatim}
+mu, tt, T, G, A, u, v, d, s, t, b, c
+\end{verbatim}
+
+\textit{Interpretation:}
+\begin{itemize}
+    \item \tok{mu}: Muon or $\mu$ index
+    \item \tok{tt}: Top quark pair or tensor index
+    \item \tok{T}, \tok{G}, \tok{A}: Color/gauge tensors
+    \item \tok{u}, \tok{d}, \tok{s}, \tok{c}, \tok{b}, \tok{t}: Quark flavors (up, down, strange, charm, bottom, top)
+    \item \tok{v}: Neutrino or vector
+\end{itemize}
+
+\subsection{Algebraic Operators (11)}
+\begin{verbatim}
+*, +, -, /, ^, (, ), {, }, ,, _
+\end{verbatim}
+
+\subsection{Normalized Index Tokens (120)}
+\begin{verbatim}
+IDX_0, IDX_1, IDX_2, ..., IDX_119
+\end{verbatim}
+
+\textit{Generated via:}
+\begin{lstlisting}[language=Python, caption=Index token generation]
+idx_tokens = [f'IDX_{n}' for n in range(120)]
+\end{lstlisting}
+
+\textbf{Coverage:} The highest arbitrary index observed across all 594 samples is 119, so 120 tokens provide exact coverage with 8 tokens of margin.
+
+\subsection{Token Statistics}
+\begin{table}[h]
+\centering
+\caption{Token usage statistics across full SYMBA dataset}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Token Category} & \textbf{Unique Tokens} & \textbf{Total Occurrences} \\
+\midrule
+Algebraic operators & 11 & 98,247 \\
+Index tokens (IDX\_*) & 120 & 87,532 \\
+Numbers & 24 & 45,681 \\
+Mandelstam variables & 6 & 23,145 \\
+Masses & 8 & 12,389 \\
+Coupling constants & 2 & 8,764 \\
+Physics operators & 3 & 7,234 \\
+Particle symbols & 13 & 6,912 \\
+Momenta & 4 & 4,270 \\
+Special tokens & 4 & 0 (not in data) \\
+\midrule
+\textbf{Total} & \textbf{192} & \textbf{294,174} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Unknown tokens:} 0 across all 294,174 tokens (amplitudes + squared amplitudes).

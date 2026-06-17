@@ -1,0 +1,89 @@
+\section{Conclusion \& Future Work}
+\label{sec:conclusion}
+
+\subsection{Summary of Contributions}
+\label{subsec:summary}
+
+This report presented a comprehensive evaluation of neural sequence-to-sequence models for symbolic squared Feynman amplitude prediction, completing Tasks 1.2--1.4 of the ML4Sci SYMBA GSoC 2026 project. We introduced three key innovations:
+
+\begin{enumerate}
+    \item \textbf{Physics-aware custom tokenizer:} A greedy longest-match tokenizer with 192 tokens achieves zero unknown tokens across 294,174 tokens, preserving semantic identity of physics variables (e.g., \tok{m\_mu}, \tok{s\_12}) that BPE would fragment.
+    
+    \item \textbf{Deterministic index normalization:} Maps arbitrary intermediate variable indices (\tok{\%gam\_N}) to canonical forms (\idx{0}--\idx{119}) via left-to-right encounter order, reducing vocabulary explosion while maintaining algebraic structure.
+    
+    \item \textbf{First application of Titans Memory-as-Layer to symbolic physics:} Adapts the Titans MAL architecture~\citep{behrouz2025titans} to encoder-decoder seq2seq tasks by inserting persistent memory between self-attention and cross-attention layers, achieving 83.33\% exact match on both QED and QCD with only 10.4\% parameter overhead.
+\end{enumerate}
+
+\textbf{Main result:} The Titans MAL model achieves \textbf{83.33\% exact match accuracy on both QED and QCD test sets}, representing a +4.16 percentage point improvement over the baseline on QCD and a dramatic +15.39 percentage point gain in token-level accuracy (81.67\% $\to$ 97.06\%). This demonstrates that \emph{persistent neural memory can address long-range dependency failures in symbolic mathematics tasks} where standard sinusoidal positional encodings degrade.
+
+\subsection{Implications for ML in Physics}
+\label{subsec:implications}
+
+Our results suggest several promising directions for machine learning in high-energy physics:
+
+\begin{itemize}
+    \item \textbf{Complementing computer algebra systems:} Neural models can provide fast approximate solutions for squared amplitude computation, with exact validation by CAS on uncertain predictions (flagged via beam search diversity or ensemble disagreement).
+    
+    \item \textbf{Scaling to loop corrections:} One-loop and two-loop squared amplitudes involve even more complex expressions. If neural models can learn tree-level patterns from 594 samples, they may generalize to loop corrections with sufficient training data.
+    
+    \item \textbf{Transfer learning:} A model pre-trained on SYMBA data could be fine-tuned for related symbolic tasks (e.g., amplitude simplification, Feynman rule application) with minimal additional data.
+\end{itemize}
+
+\subsection{Future Work}
+\label{subsec:future_work}
+
+We identify several high-priority extensions:
+
+\subsubsection{Architectural Improvements}
+\begin{itemize}
+    \item \textbf{Rotary Position Embeddings (RoPE):} Replace sinusoidal encodings with RoPE~\citep{su2021roformer} or ALiBi~\citep{press2022train} to improve long-range positional information without memory augmentation. Compare baseline+RoPE vs. Titans MAL+sinusoidal to isolate memory benefits.
+    
+    \item \textbf{Sparse attention:} Longformer~\citep{beltagy2020longformer} or BigBird~\citep{zaheer2020bigbird} sparse attention patterns could reduce $\mathcal{O}(n^2)$ complexity to $\mathcal{O}(n \log n)$ or $\mathcal{O}(n)$, enabling efficient training on 2,000+ token sequences.
+    
+    \item \textbf{Adaptive memory dimensions:} Dynamically adjust $d_{\text{mem}}$ based on input sequence length (larger memory for longer sequences), potentially improving parameter efficiency.
+\end{itemize}
+
+\subsubsection{Training Enhancements}
+\begin{itemize}
+    \item \textbf{Joint QED/QCD training:} Train a single unified model with physics-model-specific embeddings or attention biases, reducing duplication while maintaining separate coupling constant conventions.
+    
+    \item \textbf{Curriculum learning:} Pre-train on short QED sequences, then fine-tune on long QCD sequences. This could accelerate memory convergence by avoiding initial exposure to extremely long sequences.
+    
+    \item \textbf{Data augmentation:} Generate synthetic training examples by (1) swapping particle species (e.g., electron $\leftrightarrow$ muon), (2) permuting Mandelstam variables (exploiting symmetries), or (3) using CAS to verify novel amplitude computations.
+\end{itemize}
+
+\subsubsection{Evaluation and Robustness}
+\begin{itemize}
+    \item \textbf{Beam search decoding:} Use beam width $k=5$ to generate multiple candidate predictions, providing uncertainty estimates. Rank candidates by perplexity or validate via symbolic computation.
+    
+    \item \textbf{Cross-validation:} Perform 5-fold or 10-fold stratified cross-validation to obtain more robust performance estimates given the small dataset (594 samples).
+    
+    \item \textbf{Out-of-distribution testing:} Evaluate on higher tree levels (10--15) or different physics processes (electroweak interactions, Higgs production) to assess generalization beyond the training distribution.
+\end{itemize}
+
+\subsubsection{Interpretability and Analysis}
+\begin{itemize}
+    \item \textbf{Memory activation visualization:} Plot memory gate $\alpha$ and surprise $\|\seq{m}_{\text{out}} - \seq{v}\|^2$ over sequence positions to understand when/why memory is used.
+    
+    \item \textbf{Attention pattern analysis:} Visualize self-attention and cross-attention weights for correct vs. incorrect predictions to diagnose failure modes.
+    
+    \item \textbf{Ablate memory per layer:} Test memory modules in only the first, middle, or last decoder layer to determine which layer benefits most from persistent state.
+\end{itemize}
+
+\subsubsection{Deployment and Integration}
+\begin{itemize}
+    \item \textbf{Hybrid neural-symbolic pipeline:} Use neural models for fast initial predictions, then validate and refine with FORM or FeynCalc. This combines neural speed with symbolic exactness.
+    
+    \item \textbf{Real-time inference API:} Deploy models as a web service for physics researchers, providing predictions with confidence intervals and optional symbolic verification.
+    
+    \item \textbf{Interactive error correction:} Allow users to provide partial corrections (e.g., fixing a coefficient error), then re-decode conditioned on the corrected prefix.
+\end{itemize}
+
+\subsection{Concluding Remarks}
+\label{subsec:concluding_remarks}
+
+This work demonstrates that neural sequence-to-sequence models, when augmented with persistent memory and physics-aware tokenization, can achieve near-human accuracy on symbolic squared amplitude prediction. The Titans Memory-as-Layer architecture provides a parameter-efficient solution to long-range dependency failures in standard Transformers, improving QCD token accuracy by 15.39 percentage points with only 10.4\% overhead.
+
+While challenges remain---particularly around coupling constant prediction, positional encoding limitations, and dataset size---the 83.33\% exact match accuracy on both QED and QCD establishes a strong foundation for future research. As physics data generation scales and architectures evolve (RoPE, sparse attention, adaptive memory), neural symbolic computation may transition from a research curiosity to a practical tool for high-energy physics phenomenology.
+
+The code, data, and trained models are available at \url{https://github.com/evenindividual04/gsoc2026-symba-titans} for full reproducibility. We hope this work inspires further exploration of machine learning for symbolic physics computation and contributes to the growing intersection of AI and fundamental science.

@@ -1,0 +1,185 @@
+\section{Dataset \& Tokenization}
+\label{sec:dataset}
+
+\subsection{SYMBA Dataset Characteristics}
+\label{subsec:dataset_overview}
+
+The SYMBA dataset consists of 594 amplitude/squared-amplitude expression pairs spanning two physics regimes:
+
+\begin{itemize}
+    \item \textbf{Quantum Electrodynamics (QED):} 360 samples from 10 source files covering electron-muon, electron-positron, and photon scattering processes
+    \item \textbf{Quantum Chromodynamics (QCD):} 234 samples from 7 source files covering quark-quark, quark-gluon, and gluon-gluon scattering
+\end{itemize}
+
+Samples span tree levels 0--9 (number of internal vertices in Feynman diagrams), with increased combinatorial complexity at higher levels. Each sample is a 4-tuple: \texttt{(event\_type, feynman\_diagram, amplitude, squared\_amplitude)}.
+
+\Cref{tab:dataset_statistics} summarizes dataset composition and sequence length characteristics. The most striking feature is the \textbf{extreme length disparity} between QED and QCD: while QED amplitudes have a maximum of 247 tokens, QCD amplitudes extend to 2,072 tokens---an order of magnitude longer. This tail behavior poses significant challenges for standard Transformer positional encodings.
+
+\begin{table}[t]
+\centering
+\caption{SYMBA dataset statistics with sequence length analysis}
+\label{tab:dataset_statistics}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Metric} & \textbf{QED} & \textbf{QCD} & \textbf{Combined} \\
+\midrule
+Total samples & 360 & 234 & 594 \\
+Training (80\%) & 288 & 187 & 475 \\
+Validation (10\%) & 36 & 23 & 59 \\
+Test (10\%) & 36 & 24 & 60 \\
+\midrule
+\multicolumn{4}{l}{\textit{Amplitude token length}} \\
+\quad Min & 6 & 12 & 6 \\
+\quad Median & 103 & 246 & 161 \\
+\quad Mean & 134.2 & 488.7 & 277.0 \\
+\quad Max & 247 & \textbf{2072} & 2072 \\
+\midrule
+\multicolumn{4}{l}{\textit{Squared amplitude token length}} \\
+\quad Min & 5 & 10 & 5 \\
+\quad Median & 89 & 214 & 138 \\
+\quad Mean & 111.5 & 364.1 & 218.3 \\
+\quad Max & 223 & \textbf{1622} & 1622 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Index Normalization Problem}
+\label{subsec:index_normalization}
+
+Feynman diagram calculation software (e.g., QGRAF~\citep{nogueira1993automatic}) assigns arbitrary integer suffixes to intermediate quantities: \tok{\%gam\_17}, \tok{\%gam\_304}, \tok{k\_43}, \tok{\%C\_185}, etc. These integers are generated sequentially during computation and carry \emph{no semantic meaning}---the same algebraic structure in different samples will have completely different index patterns.
+
+\textbf{Example:} The expression $\gamma^+_{\sigma,\mu,\delta} \cdot \gamma_{\sigma,\nu,\delta}$ might appear as:
+\begin{itemize}
+    \item Sample 1: \tok{gamma\{+\%sigma\_17,\%gam\_18,\%del\_19\}*gamma\{\%sigma\_17,\%gam\_20,\%del\_21\}}
+    \item Sample 2: \tok{gamma\{+\%sigma\_304,\%gam\_165,\%del\_166\}*gamma\{\%sigma\_304,\%gam\_167,\%del\_168\}}
+\end{itemize}
+
+Without normalization, a vocabulary would need \emph{thousands of index tokens}, most occurring only once. A model trained on such data would memorize specific indices rather than learning the underlying algebraic structure.
+
+\subsubsection{Deterministic Left-to-Right Normalization}
+\label{subsubsec:normalization_algorithm}
+
+Our solution is a deterministic left-to-right scan that replaces arbitrary indices with canonical forms \idx{0}, \idx{1}, \ldots, \idx{N} in encounter order:
+
+\begin{algorithm}[H]
+\caption{Index Normalization}
+\label{alg:index_normalization}
+\begin{algorithmic}[1]
+\Require Expression string $\text{expr}$
+\Ensure Normalized expression with canonical indices
+\State $\text{index\_map} \gets \{\}$ \Comment{Ordered dictionary}
+\State $\text{counter} \gets 0$
+\State $\text{pattern} \gets$ regex for arbitrary indices: \texttt{(\%[a-zA-Z]+|[klijGHABCDEF])\_(\textbackslash d+)}
+\For{each match $m$ in $\text{expr}$ via $\text{pattern}$}
+    \State $\text{key} \gets m.\text{group}(0)$ \Comment{Full matched string}
+    \If{$\text{key} \notin \text{index\_map}$}
+        \State $\text{index\_map}[\text{key}] \gets \text{IDX\_}\{\text{counter}\}$
+        \State $\text{counter} \gets \text{counter} + 1$
+    \EndIf
+    \State Replace $\text{key}$ with $\text{index\_map}[\text{key}]$ in $\text{expr}$
+\EndFor
+\State \Return $\text{expr}$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Validation:} Analysis of all 594 samples reveals the highest arbitrary index is 119. We define \idx{0}--\idx{119} (120 tokens) with 8 tokens of headroom. Crucially, \emph{squared amplitudes contain zero arbitrary indices} (verified by assertion in the preprocessing code)---normalization applies only to amplitude inputs, not targets.
+
+\textbf{Properties:}
+\begin{enumerate}
+    \item \textbf{Deterministic:} Same expression always produces same normalization
+    \item \textbf{Structure-preserving:} Repeated indices (e.g., Einstein summation) remain identical after normalization
+    \item \textbf{Generalizable:} Model learns algebraic operations on \emph{canonical} indices, applicable to unseen index patterns
+\end{enumerate}
+
+\subsection{Custom Physics-Aware Tokenizer}
+\label{subsec:tokenizer}
+
+Standard subword tokenizers (BPE~\citep{sennrich2016bpe}, SentencePiece~\citep{kudo2018sentencepiece}) optimize for natural language compression by learning frequent character n-grams. Applied to physics expressions, they produce \emph{destructive fragmentation}:
+
+\begin{table}[h]
+\centering
+\caption{BPE fragmentation vs. custom tokenizer on physics symbols}
+\label{tab:tokenizer_comparison}
+\begin{tabular}{lll}
+\toprule
+\textbf{Expression} & \textbf{BPE (incorrect)} & \textbf{Custom (correct)} \\
+\midrule
+\tok{s\_12} & \tok{s}, \tok{\_}, \tok{12} & \tok{s\_12} \\
+\tok{m\_mu} & \tok{m}, \tok{\_}, \tok{mu} & \tok{m\_mu} \\
+\tok{reg\_prop} & \tok{reg}, \tok{\_}, \tok{prop} & \tok{reg\_prop} \\
+\tok{IDX\_0} & \tok{ID}, \tok{X\_}, \tok{0} & \tok{IDX\_0} \\
+\tok{gamma} & \tok{ga}, \tok{mma} & \tok{gamma} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each fragmented token loses its semantic identity: \tok{s\_12} is a \emph{Mandelstam variable} (an atomic physics quantity), not three separate symbols. Splitting forces the model to learn reassembly before computing physics operations, wasting capacity and introducing spurious ambiguities (\tok{m} alone could be mass, momentum, or part of a larger symbol).
+
+\subsubsection{Greedy Longest-Match Tokenizer}
+\label{subsubsec:custom_tokenizer}
+
+Our custom tokenizer uses a \emph{greedy longest-match} regex approach. We define a vocabulary of 192 tokens across 11 categories (\Cref{tab:vocabulary_composition}), sorted by descending length. The tokenizer matches the longest possible token at each position:
+
+\begin{equation}
+\text{Token at position } i = \argmax_{\tok{t} \in \vocab, \, \text{expr}[i:i+|\tok{t}|] = \tok{t}} |\tok{t}|
+\end{equation}
+
+This ensures \tok{m\_mu} is matched before \tok{m}, \tok{reg\_prop} before \tok{reg}, and \tok{IDX\_119} before \tok{IDX\_11}.
+
+\begin{table}[t]
+\centering
+\caption{Vocabulary composition (192 tokens total, 0 UNK tokens)}
+\label{tab:vocabulary_composition}
+\begin{tabular}{lrl}
+\toprule
+\textbf{Category} & \textbf{Count} & \textbf{Examples} \\
+\midrule
+Special tokens & 4 & \tok{<PAD>}, \tok{<SOS>}, \tok{<EOS>}, \tok{<UNK>} \\
+Masses & 8 & \tok{m\_e}, \tok{m\_mu}, \tok{m\_u}, \tok{m\_d}, \ldots \\
+Mandelstam variables & 6 & \tok{s\_12}, \tok{s\_13}, \ldots, \tok{s\_34} \\
+Momenta & 4 & \tok{p\_1}, \tok{p\_2}, \tok{p\_3}, \tok{p\_4} \\
+Numbers & 24 & \tok{1/144}, \tok{1/36}, \ldots, \tok{16}, \tok{-2}, \ldots, \tok{9} \\
+Physics operators & 3 & \tok{gamma}, \tok{reg\_prop}, \tok{i} \\
+Coupling constants & 2 & \tok{e}, \tok{g} \\
+Particle symbols & 13 & \tok{mu}, \tok{tt}, \tok{T}, \tok{G}, \tok{A}, \ldots \\
+Algebraic operators & 11 & \tok{*}, \tok{+}, \tok{-}, \tok{/}, \tok{\textasciicircum}, \tok{(}, \tok{)}, \ldots \\
+Index tokens & 120 & \tok{IDX\_0}, \ldots, \tok{IDX\_119} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{vocab_breakdown.png}
+\caption{Vocabulary composition breakdown showing the distribution of 192 tokens across 11 semantic categories. Index tokens (120) dominate, followed by numbers (24) and particle symbols (13). The custom tokenizer achieves zero unknown tokens across 294,174 total tokens in the dataset.}
+\label{fig:vocab_breakdown}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{token_length_distributions.png}
+\caption{Token length distributions for amplitude (input) and squared amplitude (target) sequences across QED and QCD. Note the extreme length disparity: QCD amplitudes extend to 2,072 tokens (10$\times$ longer than max QED), posing challenges for standard sinusoidal positional encodings with effective range $\sim$512 tokens.}
+\label{fig:token_length_distributions}
+\end{figure}
+
+\textbf{Result:} The tokenizer achieves \textbf{0 unknown tokens} across all 294,174 tokens in the full dataset (amplitudes + squared amplitudes). Single digits \tok{0}, \tok{5}, \tok{6}, \tok{7}, \tok{9} were added after discovering two sources: (1) fractions like \tok{-1/6} decompose as \tok{-1}, \tok{/}, \tok{6}; (2) \tok{IDX\_61} characters when the original max was 60. Both gaps were diagnosed from real UNK occurrences during development and patched precisely.
+
+\textbf{Lossless round-trip property:} For any expression $\text{expr}$:
+\begin{equation}
+\text{detokenize}(\text{tokenize}(\text{expr})) = \text{expr}
+\end{equation}
+This guarantees perfect reconstruction and enables validation via re-tokenization.
+
+\subsection{Data Splitting Strategy}
+\label{subsec:data_splits}
+
+We perform an 80-10-10 stratified split (train-validation-test) separately for QED and QCD using a fixed random seed (42). Stratification ensures proportional representation of tree levels across splits. The split is implemented using scikit-learn's \texttt{train\_test\_split} with verification assertions in code.
+
+\textbf{Separate QED/QCD training:} We train separate models for each physics regime rather than a joint model for three reasons:
+\begin{enumerate}
+    \item \textbf{Sequence length disparity:} QCD's 10$\times$ longer sequences would dominate batch padding, wasting 80\%+ capacity on QED samples in mixed batches.
+    \item \textbf{Different convergence rates:} QED converges in $\sim$150 epochs; QCD requires 750 epochs for memory module convergence (\Cref{sec:results}).
+    \item \textbf{Coupling constant disambiguation:} Preventing cross-contamination of electromagnetic ($e$) vs. strong ($g$) coupling conventions.
+\end{enumerate}
+
+All preprocessed data, including the tokenizer object (\texttt{tokenizer.pkl}), six split files (\texttt{qed\_train.pkl}, etc.), and dataset statistics (\texttt{data\_profile.json}), are saved to \texttt{data/processed/} for reproducibility (see \Cref{sec:appendix_reproduction}).
