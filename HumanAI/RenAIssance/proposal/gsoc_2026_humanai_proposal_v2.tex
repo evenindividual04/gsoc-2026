@@ -1,0 +1,687 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ──
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath,amssymb}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,positioning}
+\usepackage{multicol}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{eso-pic}
+
+% ── Colour Palette ──
+\definecolor{navydark}{HTML}{1B2A4A}
+\definecolor{navylight}{HTML}{2D4270}
+\definecolor{gold}{HTML}{C9A030}
+\definecolor{linkblue}{HTML}{4A90D9}
+\definecolor{lightgray}{HTML}{F5F5F5}
+\definecolor{codebg}{HTML}{F8F8F8}
+\definecolor{darktext}{HTML}{212121}
+% aliases for backward compat
+\colorlet{humanaidark}{navydark}
+\colorlet{humanaiblue}{navylight}
+\colorlet{accentorange}{gold}
+
+% ── Hyperlinks ──
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    citecolor=linkblue,
+    pdftitle={renAIssance: Text Recognition with Transformer Models and LLM or Vision-Language Model Integration -- GSoC 2026},
+    pdfauthor={Anmol Sen}
+}
+
+% ── Section Formatting ──
+\titleformat{\section}{\Large\bfseries\color{navydark}}{\thesection}{1em}{}[\vspace{-0.75em}\color{gold}\rule{\textwidth}{0.8pt}]
+\titleformat{\subsection}{\large\bfseries\color{navylight}}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.9em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.6em}
+
+% ── Header / Footer ──
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textcolor{navydark}{\textbf{HumanAI}} \textcolor{gold}{\textbf{| GSoC'26}}}
+\rhead{\small\textcolor{darktext}{Anmol Sen}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{gold}\hrule width\headwidth height\headrulewidth}
+
+% ── Code listing style ──
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\footnotesize\ttfamily,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{lightgray},
+    language=Python,
+    showstringspaces=false,
+    keywordstyle=\color{navylight}\bfseries,
+    commentstyle=\color{gray},
+    stringstyle=\color{gold},
+}
+
+% ── tcolorbox styles ──
+\tcbset{
+    colback=lightgray,
+    colframe=navydark,
+    fonttitle=\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt,
+    right=6pt,
+    top=4pt,
+    bottom=4pt,
+}
+
+\begin{document}
+
+% ═══════════════════════════════════════════════════════════════
+%  TITLE PAGE
+% ═══════════════════════════════════════════════════════════════
+
+\begin{titlepage}
+\newgeometry{margin=0pt}
+\setlength{\topskip}{0pt}
+
+% ── Full-bleed navy banner via eso-pic (true paper corner) ──
+\AddToShipoutPictureBG*{%
+  \AtPageUpperLeft{%
+    \raisebox{-9.25cm}{\color{navydark}\rule{\paperwidth}{9.25cm}}%
+  }%
+  \AtPageUpperLeft{%
+    \raisebox{-9.7cm}{\color{gold}\rule{\paperwidth}{0.45cm}}%
+  }%
+}
+
+% ── Title text (sits over the background) ──
+\vspace*{1.8cm}
+\begin{center}
+        \includegraphics[height=2.05cm]{image.png}\hspace{1.4cm}%
+        \includegraphics[height=2.05cm]{gsoc_logo.pdf}\hspace{1.4cm}%
+        \includegraphics[height=2.05cm]{image copy.png}\\[0.7cm]
+  {\fontsize{20}{26}\bfseries\color{white}
+    renAIssance: Text Recognition with Transformer Models\\[0.35cm]
+    and LLM or Vision-Language Model Integration}\\[0.75cm]
+    {\large\color{gold} Google Summer of Code 2026 \textemdash{} HumanAI}
+\end{center}
+
+\vspace{3.7cm}
+
+% ── Info card ──
+\begin{center}
+\begin{tcolorbox}[
+    width=0.84\textwidth,
+    colback=lightgray,
+    colframe=lightgray,
+    boxrule=0pt,
+    arc=4pt,
+    left=1.2em,
+    right=1.2em,
+    top=0.8em,
+    bottom=0.8em
+]
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{>{\bfseries\color{navydark}}l @{\hspace{0.7cm}} l}
+Contributor         & Anmol Sen \\
+Email               & \href{mailto:f20221215@goa.bits-pilani.ac.in}{f20221215@goa.bits-pilani.ac.in} \\
+GitHub              & \href{https://github.com/evenindividual04}{github.com/evenindividual04} \\
+LinkedIn            & \href{https://linkedin.com/in/anmol-sen}{linkedin.com/in/anmol-sen} \\
+University          & BITS Pilani, K.K. Birla Goa Campus \\
+Degree Program      & B.E.\ EEE + M.Sc.\ Physics (Dual Degree) \\
+Expected Graduation & 2027 \\
+Country             & India \\
+Timezone            & IST (UTC+5:30) \\
+Project Size        & Medium (175 hours) \\
+Organization        & HumanAI \\
+Mentors             & Prof.\ Sergei Gleyzer (U.\ Alabama), Xabier Granja, \\
+                    & Nicholas Jones (Yale), Harrison Meadows (UTK), \\
+                    & Prof.\ Emanuele Usai (U.\ Alabama) \\
+\end{tabular}
+\end{tcolorbox}
+\end{center}
+
+\end{titlepage}
+
+% ═══════════════════════════════════════════════════════════════
+%  TABLE OF CONTENTS
+% ═══════════════════════════════════════════════════════════════
+\tableofcontents
+\newpage
+
+% ═══════════════════════════════════════════════════════════════
+%  1. ABSTRACT
+% ═══════════════════════════════════════════════════════════════
+\section{Abstract}
+
+Transcription of text from centuries-old Spanish documents is profoundly underserved by current OCR tools, which fail on archaic typefaces, degraded media, and non-standard orthography. This proposal presents a focused plan for advancing the RenAIssance project's transcription pipeline within 175 hours of development.
+
+Building on my evaluation task results---where Surya achieved CER~0.507 on printed text and Gemini Vision achieved CER~0.118 on historical manuscripts---I propose two core deliverables: (1)~a \textbf{hybrid transformer OCR engine} combining LoRA-fine-tuned TrOCR and Surya with confidence-gated ensemble decoding and conditional LLM post-correction, and (2)~\textbf{deep integration of Vision-Language Models} (Gemini~2.5/3) as a primary transcription engine for handwritten documents, with a palaeographic prompt library tailored to 17th-century Spanish scribal conventions.
+
+As a third deliverable, I will build a \textbf{minimal Gradio-based annotation interface} for historians to validate and correct OCR outputs, with an active-learning extension as a stretch goal. The project targets \textbf{$\geq$90\% transcription accuracy} (CER $\leq$ 0.10) across both printed and handwritten modalities.
+
+% ═══════════════════════════════════════════════════════════════
+%  2. PROBLEM STATEMENT & MOTIVATION
+% ═══════════════════════════════════════════════════════════════
+\section{Problem Statement and Motivation}
+
+\subsection{The Challenge of Historical Document OCR}
+
+Commercial OCR systems (Adobe Acrobat, Google Cloud Vision) are engineered for modern, standardised typefaces and consistent layouts. Historical documents violate nearly every assumption these systems rely upon:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Typeface degradation:} Early modern print exhibits drift across editions, irregular spacing, and damage artefacts (foxing, bleed-through, tears).
+    \item \textbf{Archaic orthography:} 17th-century Spanish uses \texttt{u}/\texttt{v} alternation, the long-s (\texttt{\v{s}}), superscript ordinals, and abbreviation marks (\~{q} $=$ \texttt{que}, \~{e} $=$ \texttt{en}).
+    \item \textbf{Handwriting complexity:} Manuscript sources introduce scribal idiosyncrasy, ligatures, abbreviation marks, and ink degradation spanning centuries.
+    \item \textbf{Structural irregularity:} Non-standardised columns, margins, and line spacing make the detect-then-recognise paradigm fragile.
+\end{itemize}
+
+The RenAIssance corpus spans ecclesiastical and legal printed texts from the 1600s alongside notarial and administrative manuscripts from the 17th--19th centuries. The combination of archaic orthography, degraded media, and domain-specific vocabulary makes these documents ill-suited to general-purpose OCR.
+
+\subsection{Why This Matters}
+
+Thousands of early modern Spanish documents remain inaccessible because manual transcription is prohibitively slow ($\sim$2--4 pages per hour by a trained palaeographer). An accurate automated pipeline would accelerate research in legal history, ecclesiastical studies, and colonial-era administration by orders of magnitude.
+
+% ═══════════════════════════════════════════════════════════════
+%  3. PRIOR WORK
+% ═══════════════════════════════════════════════════════════════
+\section{Prior Work and Current State}
+
+The RenAIssance project has benefited from four prior GSoC iterations:
+
+\begin{table}[H]
+\centering
+\caption{Summary of prior GSoC contributions to RenAIssance.}
+\label{tab:prior-work}
+\begin{tabularx}{\textwidth}{lllX}
+\toprule
+\textbf{Year} & \textbf{Contributor} & \textbf{Architecture} & \textbf{Key Contribution} \\
+\midrule
+2023 & Shashank Singh & CRNN (CNN+LSTM+CTC) & Baseline word-level recognition; 95.79\% char accuracy \\
+2023 & Arsh Khan & UNet+A*+SLiC & Advanced preprocessing for degraded documents \\
+2024 & Utsav Rai & TrOCR (ViT-TF) & Best prior CER of 0.019; established ViT-TF as primary architecture \\
+2024 & Yukinori Yamamoto & SeqCLR (SSL) & Self-supervised pre-training for low-resource scripts \\
+2024 & Saarthak Gupta & Pix2Pix GAN & Synthetic data generation for typeface augmentation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{My Evaluation Task Results}
+
+I completed the full evaluation task implementing a two-track hybrid pipeline. The full pipeline code, configurations, and reproducible notebook are publicly available.\footnote{\url{https://github.com/evenindividual04/gsoc2026-humanai-renaissance}} These results form the empirical foundation for this proposal:
+
+\begin{table}[H]
+\centering
+\caption{Test I --- Printed documents (22 pages, 6 documents).}
+\label{tab:test1}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{CER $\downarrow$} & \textbf{WER $\downarrow$} & \textbf{BLEU $\uparrow$} \\
+\midrule
+TrOCR-large-printed (zero-shot) & 1.001 $\pm$ 0.195 & 1.091 $\pm$ 0.214 & 20.1 $\pm$ 23.0 \\
+Surya (zero-shot) & \textbf{0.507 $\pm$ 0.971} & \textbf{0.726 $\pm$ 1.157} & \textbf{74.0 $\pm$ 25.9} \\
+TrOCR fine-tuned (LoRA) & \multicolumn{3}{c}{\textit{pipeline implemented; training pending (see \S\ref{sec:lora})}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Note on printed-track results.} These are \textit{zero-shot} baselines---neither model has seen 17th-century Spanish typefaces during training. The high variance ($\pm$0.971) reflects that 2--3 documents with unusual layouts and heavy degradation dominate the mean; the best-performing documents already achieve CER~$\approx$~0.08. Critically, Utsav Rai's 2024 GSoC work demonstrated that fine-tuned TrOCR achieves CER~0.019 on this same corpus~[7], a 96\% improvement over zero-shot---confirming that fine-tuning is the primary lever. My LoRA pipeline (adapters, dataset loader, training loop) is fully implemented and ready to reproduce and extend this result (see \S\ref{sec:lora}).
+
+\begin{table}[H]
+\centering
+\caption{Test II --- Handwritten documents.}
+\label{tab:test2}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{CER $\downarrow$} & \textbf{WER $\downarrow$} & \textbf{BLEU $\uparrow$} \\
+\midrule
+TrOCR-HW (zero-shot) & 0.999 & 1.000 & 0.0 \\
+Surya (zero-shot) & 0.845 & 1.265 & 41.1 \\
+Gemini Vision (full-page) & \textbf{0.118} & \textbf{0.363} & \textbf{84.7} \\
+Gemini Vision + LLM correction & 0.794 & 0.865 & 3.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{tcolorbox}[title=Key Insights from Evaluation Task]
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Multilingual pre-training $>$ modality specificity:} Surya outperformed modality-matched TrOCR by 2$\times$ in zero-shot CER due to broader Romance-language training data coverage.
+    \item \textbf{VLM-first inference is optimal for handwriting:} Gemini Vision (CER~0.118) achieved a 73\% relative improvement over Surya (CER~0.845) by bypassing fragile line segmentation entirely.
+    \item \textbf{Na\"ive LLM correction degrades VLM output:} CER increased from 0.118 to 0.794, motivating \textit{confidence-gated} correction architectures.
+    \item \textbf{Palaeographic prompt engineering is critical:} Explicit specification of period-specific scribal conventions in VLM prompts is essential for historical fidelity.
+    \item \textbf{Fine-tuning is the primary lever for printed text:} Prior work (CER~0.019 with fine-tuned TrOCR~[7]) demonstrates that domain adaptation closes the zero-shot gap by $>$96\%. My pipeline infrastructure is complete and ready to execute.
+\end{enumerate}
+\end{tcolorbox}
+
+% ═══════════════════════════════════════════════════════════════
+%  4. PROPOSED TECHNICAL APPROACH
+% ═══════════════════════════════════════════════════════════════
+\section{Proposed Technical Approach}
+
+The 175-hour scope is focused on three deliverables, each addressing a specific gap identified in the evaluation task.
+
+\subsection{Deliverable 1: Hybrid Transformer OCR Engine (Printed Track)}
+
+\subsubsection{Architecture}
+
+The printed-text pipeline comprises four stages:
+
+\begin{figure}[H]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.8cm,
+    pipe/.style={rectangle, draw=navydark!70, fill=lightgray, rounded corners=2pt,
+                 minimum height=0.85cm, minimum width=2.5cm, align=center, font=\small},
+    edge/.style={->, thick, draw=navydark!80}
+]
+    \node[pipe] (pdf) {PDF};
+    \node[pipe, right=of pdf] (prep) {Preprocessing};
+    \node[pipe, right=of prep] (line) {Line Detection};
+    \node[pipe, right=of line] (ocr) {TrOCR + Surya};
+    \node[pipe, right=of ocr] (llm) {LLM Correction};
+
+    \draw[edge] (pdf) -- node[above, font=\small] {PyMuPDF} (prep);
+    \draw[edge] (prep) -- node[above, font=\small] {CRAFT} (line);
+    \draw[edge] (line) -- node[above, font=\small] {Ensemble} (ocr);
+    \draw[edge] (ocr) -- node[above, font=\small] {Gated} (llm);
+\end{tikzpicture}
+}
+\end{figure}
+
+\subsubsection{LoRA Fine-Tuning of TrOCR}
+\label{sec:lora}
+
+Building on my evaluation task configuration (rank $r=8$, $\alpha=16$, adapters on $W_Q, W_V$ in encoder and decoder), I will:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Complete the fine-tuning pipeline in a Docker container with pinned dependencies (\texttt{transformers==4.55.4}, \texttt{peft==0.15.x}). During evaluation, I diagnosed a breaking change in \texttt{VisionEncoderDecoderModel.generate()} that conflicts with PEFT's \texttt{PeftModel} wrapper; the fix (model unwrapping before generation) is implemented in my evaluation code and validated on T4 GPUs.
+    \item Expand training data from 1,530 to $\sim$5,000+ line--text pairs by incorporating the Rodrigo corpus ($\sim$20k Spanish historical handwriting lines) and IMPACT dataset (European historical print).
+    \item Apply curriculum learning: start with clean modern Spanish text, progressively introduce historical samples to prevent catastrophic forgetting.
+\end{itemize}
+
+\subsubsection{Confidence-Gated Ensemble Decoding}
+
+Rather than selecting a single model, I will ensemble Surya and TrOCR outputs at the line level:
+
+\begin{equation}
+    \hat{y}_{\text{line}} = 
+    \begin{cases}
+        y_{\text{Surya}} & \text{if } p_{\text{Surya}} > \tau_{\text{high}} \\
+        y_{\text{TrOCR}} & \text{if } p_{\text{TrOCR}} > \tau_{\text{high}} \text{ and } p_{\text{Surya}} \leq \tau_{\text{high}} \\
+        \text{LLM\_correct}(\arg\max_{\text{conf}}(y_{\text{Surya}}, y_{\text{TrOCR}})) & \text{otherwise}
+    \end{cases}
+\end{equation}
+
+Here $p_{\text{model}}$ is the per-line confidence (from decoder log-probabilities) and $\tau_{\text{high}}$ is calibrated via Platt scaling on a held-out validation set of 200+ lines, sweeping $\tau_{\text{high}} \in \{0.7, 0.8, 0.9, 0.95\}$ and selecting the value that minimises validation CER. This ensures LLM correction is applied \textit{only} to low-confidence outputs, avoiding the degradation observed when correction is applied indiscriminately (CER 0.118 $\rightarrow$ 0.794).
+
+\subsubsection{Conditional LLM Post-Correction}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Compute per-character entropy from the OCR output distribution.
+    \item Apply Gemini correction only to segments where entropy exceeds a calibrated threshold.
+    \item Use \textbf{page-level context} (not line-level) to resolve abbreviations consistently.
+    \item Encode 17th-century Spanish grammar rules as hard constraints in the system prompt to prevent modernisation of archaic orthography.
+\end{itemize}
+
+\subsection{Deliverable 2: Deep VLM Integration (Handwritten Track)}
+
+\subsubsection{Gemini Vision as Primary Handwriting Engine}
+
+The evaluation task demonstrated that Gemini Vision achieves CER~0.118 on historical manuscripts---the strongest result across both tracks. I will:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Develop a \textbf{palaeographic prompt library}: structured system prompts covering notarial, ecclesiastical, and administrative scribal traditions, each encoding orthographic conventions, abbreviation systems, and palaeographic features specific to that tradition.
+    \item Implement \textbf{multi-pass VLM inference}: a first pass for raw transcription, followed by a self-review pass where the model examines its own output against the original image. This avoids external LLM correction degradation while leveraging visual grounding.
+    \item Integrate \textbf{Gemini multimodal capabilities} (currently 2.5 Flash, upgrading to Gemini~3 if available during the coding period) for direct reading and correction as specified in the project description, moving beyond post-processing to a VLM-first pipeline.
+\end{itemize}
+
+\subsubsection{Historical Language Modelling}
+
+I will train a lightweight $n$-gram language model on the existing ground-truth corpus and supplementary 17th-century Spanish texts, serving two purposes:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Candidate re-ranking:} Select the most probable hypothesis given the historical language distribution.
+    \item \textbf{Correction validation:} Reject LLM corrections that reduce likelihood under the historical language model.
+\end{itemize}
+
+\subsection{Deliverable 3: Web-Based Annotation Interface}
+
+As specified in the project description, I will develop a Gradio-based application enabling historians to:
+\begin{itemize}[leftmargin=1.5em]
+    \item Upload document images and receive automated transcriptions.
+    \item View side-by-side image/text comparisons with low-confidence regions highlighted.
+    \item Export corrected transcriptions in TEI-XML, plain text, and CSV.
+\end{itemize}
+
+\noindent The minimal interface (upload $\rightarrow$ transcribe $\rightarrow$ view $\rightarrow$ export) is scoped for Week~7. As a stretch goal, I will add an \textbf{active-learning loop} where historian corrections are automatically logged as new training data.
+
+\subsection{Dataset Expansion}
+
+\begin{table}[H]
+\centering
+\caption{Planned dataset expansion.}
+\begin{tabularx}{\textwidth}{llcXc}
+\toprule
+\textbf{Dataset} & \textbf{Language} & \textbf{Size} & \textbf{Purpose} & \textbf{Phase} \\
+\midrule
+Existing RenAIssance & Spanish & $\sim$1,530 lines & Primary fine-tuning & Week 1 \\
+Rodrigo corpus & Spanish & $\sim$20k lines & Historical handwriting adaptation & Week 1 \\
+IMPACT dataset & Multi-European & Large & Historical print transfer learning & Week 5 \\
+ESPOSALLES & Spanish & $\sim$125k words & Spanish historical handwriting & Week 5 \\
+Synthetic (Pix2Pix GAN) & Spanish & Scalable & Data augmentation & Week 5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════
+%  5. SYSTEM ARCHITECTURE
+% ═══════════════════════════════════════════════════════════════
+\section{System Architecture}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.1cm and 1.3cm,
+    block/.style={rectangle, draw=humanaiblue, fill=lightgray, text width=2.5cm, text centered, minimum height=0.9cm, rounded corners=3pt, font=\small},
+    decision/.style={diamond, draw=accentorange, fill=orange!10, text width=1.6cm, text centered, minimum height=0.9cm, aspect=2, font=\small},
+    arrow/.style={->, thick, color=humanaidark},
+    label/.style={font=\scriptsize\itshape, color=gray},
+]
+    \node[block] (input) {PDF / Image\\Input};
+    \node[block, right of=input, xshift=2cm] (preprocess) {Preprocessing\\(PyMuPDF,\\Deskew, CLAHE)};
+    \node[decision, right of=preprocess, xshift=2.3cm] (modality) {Printed or\\HW?};
+    
+    % Printed track
+    \node[block, above of=modality, yshift=1.3cm] (craft) {CRAFT\\Line Detection};
+    \node[block, right of=craft, xshift=2cm] (ensemble) {TrOCR + Surya\\Ensemble};
+    \node[block, right of=ensemble, xshift=2cm] (llm) {Confidence-Gated\\LLM Correction};
+    
+    % Handwritten track
+    \node[block, below of=modality, yshift=-1.3cm] (gemini) {Gemini Vision\\Full-Page};
+    \node[block, right of=gemini, xshift=2cm] (multipass) {Multi-Pass\\VLM Review};
+    
+    % Output
+    \node[block, right of=llm, xshift=2cm] (output) {Transcription\\Output};
+    
+    % Arrows
+    \draw[arrow] (input) -- (preprocess);
+    \draw[arrow] (preprocess) -- (modality);
+    \draw[arrow] (modality) -- node[label, left] {printed} (craft);
+    \draw[arrow] (modality) -- node[label, left] {handwritten} (gemini);
+    \draw[arrow] (craft) -- (ensemble);
+    \draw[arrow] (ensemble) -- (llm);
+    \draw[arrow] (llm) -- (output);
+    \draw[arrow] (gemini) -- (multipass);
+    \draw[arrow] (multipass) -| (output);
+    
+\end{tikzpicture}
+\caption{Dual-track pipeline architecture.}
+\label{fig:architecture}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════
+%  6. TIMELINE (175 HOURS)
+% ═══════════════════════════════════════════════════════════════
+\section{Timeline and Milestones (175 Hours)}
+
+The project spans the community bonding period plus 8 weeks of coding at $\sim$22 hours/week. Each phase includes explicit buffer hours for debugging and mentor feedback incorporation.
+
+\subsection{Community Bonding Period (May 8 -- June 1, 2026)}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Set up reproducible Docker environment with pinned dependencies (\texttt{transformers==4.55.4}, \texttt{peft==0.15.x}).
+    \item Finalise GPU access: Google Colab Pro / university cluster (NVIDIA A100).
+    \item Establish communication cadence: weekly video calls + async Slack updates.
+    \item Set up experiment tracking with Weights \& Biases.
+    \item Benchmark Qwen2.5-VL-7B on handwritten test set as open-weight VLM fallback.
+\end{itemize}
+
+\subsection{Phase 1: Model Development (Weeks 1--4, $\sim$88 hours)}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{ccX}
+\toprule
+\textbf{Week} & \textbf{Hours} & \textbf{Tasks and Deliverables} \\
+\midrule
+1 & 22 & Download and preprocess Rodrigo corpus ($\sim$3k pairs). Begin LoRA fine-tuning of TrOCR with curriculum learning. Run Surya on full corpus for baseline. \textit{Fallback: if LoRA encounters further PEFT issues, fine-tune decoder-only (no PEFT dependency).} \\
+2 & 22 & Implement confidence-gated ensemble decoding. Calibrate thresholds $\tau_{\text{high}}$ on validation set via grid sweep. Evaluate ensemble CER vs.\ individual models. \\
+3 & 22 & Develop palaeographic prompt library for Gemini Vision. Implement multi-pass VLM inference for handwritten track. Benchmark against evaluation baseline (CER~0.118). \\
+4 & 18+4 & Implement conditional LLM post-correction with entropy-based gating. Train $n$-gram language model on historical corpus. \textit{4 hours buffer for integration testing and Milestone~1 demo preparation.} \\
+\midrule
+\multicolumn{3}{l}{\textbf{Milestone 1:} Functional dual-track engine. \textbf{Target:} CER $\leq$ 0.15 (printed), CER $\leq$ 0.10 (handwritten).} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Phase 2: Optimisation, Annotation Tool, and Documentation (Weeks 5--8, $\sim$87 hours)}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{ccX}
+\toprule
+\textbf{Week} & \textbf{Hours} & \textbf{Tasks and Deliverables} \\
+\midrule
+5 & 22 & Integrate IMPACT + ESPOSALLES datasets (expand to $\sim$5k+ pairs). Synthetic augmentation via Pix2Pix GAN. Retrain models on expanded dataset. \\
+6 & 22 & \textbf{Midterm evaluation.} Comprehensive benchmark across all document sources. Midterm blog post. \\
+7 & 22 & Ablation study across pipeline components. INT8 ONNX quantisation for CPU inference. Build minimal Gradio annotation interface (upload, side-by-side view, export). \\
+8 & 17+4 & Final documentation: README, API docs, tutorial notebooks. Final evaluation on held-out test set. Code cleanup. Final blog post. \textit{4 hours buffer for final fixes.} \\
+\midrule
+\multicolumn{3}{l}{\textbf{Final Deliverable:} Optimised pipeline with $\geq$90\% accuracy, ONNX models, annotation tool, and documentation.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Unavailability and Commitments}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Academic calendar:} My semester ends in May 2027; the summer of 2026 is free of coursework.
+    \item \textbf{No conflicting commitments:} I will dedicate $\sim$22 hours/week exclusively to this project.
+    \item \textbf{Time zone:} IST (UTC+5:30). I will schedule weekly meetings at a time convenient for mentors (Central US time overlap: 7--10 PM IST = 8:30 AM--11:30 AM CT).
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════
+%  7. DELIVERABLES SUMMARY
+% ═══════════════════════════════════════════════════════════════
+\section{Deliverables Summary}
+
+\begin{tcolorbox}[title=Required Deliverables (Must Have)]
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{LoRA-fine-tuned TrOCR model} on expanded historical Spanish dataset ($\sim$5k pairs).\\
+    \textit{Acceptance: training converges; validation CER $\leq$ 0.05 on held-out set.}
+    \item \textbf{Confidence-gated ensemble} (TrOCR + Surya) with conditional LLM post-correction.\\
+    \textit{Acceptance: ensemble CER $<$ best single-model CER on held-out set.}
+    \item \textbf{VLM-first handwriting pipeline} using the latest Gemini model with palaeographic prompt library and multi-pass inference.\\
+    \textit{Acceptance: CER $\leq$ 0.10 on handwritten test set.}
+    \item \textbf{Historical $n$-gram language model} for candidate re-ranking and correction validation.\\
+    \textit{Acceptance: re-ranked output CER $<$ unranked CER on $\geq$3 document sources.}
+    \item \textbf{ONNX-exported models} (INT8 quantised) for CPU deployment.\\
+    \textit{Acceptance: runs on CPU with $<$2s/page latency; CER within 5\% of PyTorch model.}
+    \item \textbf{Minimal Gradio annotation interface:} image upload, side-by-side image/text view with low-confidence highlighting, and export in TEI-XML, plain text, and CSV.\\
+    \textit{Acceptance: end-to-end upload-to-export workflow functional; usable by non-technical historians.}
+    \item \textbf{Documentation:} README, API docs, 2+ tutorial notebooks, weekly blog posts.\\
+    \textit{Acceptance: notebooks run end-to-end; README covers installation, usage, and API.}
+    \item \textbf{Evaluation report:} CER/WER/BLEU across all sources with ablation study.\\
+    \textit{Acceptance: results on $\geq$3 sources per modality with per-component ablation.}
+\end{enumerate}
+\end{tcolorbox}
+
+\begin{tcolorbox}[title=Stretch Deliverables (If Ahead of Schedule), colframe=accentorange]
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Active-learning loop} in the annotation tool: historian corrections automatically logged as new training data.
+    \item \textbf{Synthetic data pipeline} extension (Pix2Pix GAN for historical typefaces).
+    \item \textbf{Bayesian hyperparameter optimisation} (Optuna) for LoRA and ensemble thresholds.
+\end{enumerate}
+\end{tcolorbox}
+
+% ═══════════════════════════════════════════════════════════════
+%  8. EVALUATION METRICS
+% ═══════════════════════════════════════════════════════════════
+\section{Evaluation Metrics}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Target} \\
+\midrule
+CER & Character-level edit distance / reference length & $\leq$ 0.10 \\
+WER & Word-level edit distance / reference length & $\leq$ 0.20 \\
+BLEU & Sequence-level $n$-gram overlap & $\geq$ 85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Metrics will be reported as mean $\pm$ standard deviation across pages. Per-document breakdowns will identify failure modes specific to particular scribal hands or printing conventions.
+
+% ═══════════════════════════════════════════════════════════════
+%  9. TECHNICAL STACK
+% ═══════════════════════════════════════════════════════════════
+\section{Technical Stack}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Category} & \textbf{Tools} \\
+\midrule
+Deep Learning & PyTorch, HuggingFace Transformers (v4.55.4), PEFT (LoRA) \\
+OCR Models & TrOCR-large, Surya, CRAFT \\
+VLM/LLM & Gemini 2.5 Flash / latest Gemini model (\texttt{google-generativeai}); Qwen2.5-VL-7B (open-weight fallback) \\
+Data Processing & PyMuPDF, OpenCV, Albumentations, python-docx \\
+Evaluation & jiwer, python-Levenshtein, SacreBLEU \\
+Deployment & ONNX Runtime, Docker, FastAPI \\
+Tracking & Weights \& Biases, Optuna \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════
+%  10. WHY HUMANAI
+% ═══════════════════════════════════════════════════════════════
+\section{Why HumanAI?}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Direct experience with the same problem:} Building Nyaya AI---processing 10,000+ degraded Indian legal judgments through OCR, layout parsing, and retrieval---showed me firsthand how much institutional knowledge is locked inside deteriorating documents. The RenAIssance corpus presents the same fundamental challenge in a different cultural context: centuries-old text that no commercial tool can read, and researchers who need it made accessible.
+    \item \textbf{Research quality:} The multi-year, iterative structure of the project---with documented baselines, reproducible evaluation, and mentorship from researchers at Alabama, Yale, and UTK---provides an environment where contributions have lasting, measurable impact.
+    \item \textbf{Broader relevance:} India alone holds vast archives of colonial-era multilingual documents (Portuguese, Dutch, British) that face the same challenges as the RenAIssance corpus. Techniques developed here for 17th-century Spanish will transfer directly to these collections, and I am motivated to drive that extension.
+    \item \textbf{Long-term commitment:} I intend to continue contributing beyond GSoC---extending the pipeline to additional historical languages and collaborating with mentors on a publication for ICDAR or Digital Humanities venues.
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════
+%  11. ABOUT ME
+% ═══════════════════════════════════════════════════════════════
+\section{Why Am I the Right Contributor?}
+
+\subsection{Relevant Technical Experience}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{OCR and Document AI:} Built Nyaya AI, an end-to-end RAG pipeline for Indian case law---OCR $\rightarrow$ LayoutLMv3 parsing $\rightarrow$ FAISS retrieval $\rightarrow$ Legal-BERT reranking---processing 10k+ legal judgments. This directly parallels RenAIssance's document processing requirements.
+    
+    \item \textbf{CNN--ViT Hybrid Models:} Engineered deepfake detection models (EfficientNet with SE/CBAM and a Hybrid CNN--ViT), achieving 92.74\% accuracy on Celeb-DF v2, surpassing ICPR 2020 baselines by 3.6\%. Proficient with the exact architectural families relevant to this project.
+    
+    \item \textbf{Research:} Research intern at SONAm Lab (BITS Pilani), designing 5 neural network architectures for trajectory classification with 88.96\% macro-F1. Experience with ablation studies and rigorous experimental methodology.
+    
+    \item \textbf{Production Systems:} Deployed an Intelligent Ticketing System across 80+ buses serving 3L+ commuters, demonstrating ability to deliver production-quality software.
+    
+    \item \textbf{ML Infrastructure:} Experienced with PyTorch, HuggingFace, Docker, GPU training (A100, T4), LoRA fine-tuning, ONNX export, and quantisation.
+\end{itemize}
+
+\subsection{Demonstrated Understanding of the Project}
+
+My evaluation task report demonstrates deep engagement:
+\begin{itemize}[leftmargin=1.5em]
+    \item Implemented the complete two-track pipeline (printed + handwritten) end-to-end.
+    \item Produced quantitative results across 6 printed and 5 handwritten sources.
+    \item Identified the key insight: VLM-first inference outperforms detect-then-recognise for historical manuscripts.
+    \item Diagnosed and resolved \texttt{transformers} API breaking changes, demonstrating ML infrastructure debugging capability.
+\end{itemize}
+
+\subsection{Communication and Integration Plan}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Daily:} Git commits with descriptive messages; Slack check-in.
+    \item \textbf{Weekly:} Blog post (Friday); mentor video call (scheduled at mutually convenient time).
+    \item \textbf{Milestones:} Demo at Week~4 (Milestone~1) and Week~8 (final).
+    \item \textbf{Code integration:} All work developed in a fork of \texttt{humanai-foundation/RenAIssance}. Feature branches (\texttt{gsoc26/feature-name}) merged via PR with mentor review. Final deliverables follow the existing contributor directory structure (e.g., \texttt{RenAIssance\_Transformer\_OCR\_Utsav\_Rai/}).
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════
+%  12. RISK ASSESSMENT
+% ═══════════════════════════════════════════════════════════════
+\section{Risk Assessment}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+\textbf{Risk} & \textbf{Likelihood} & \textbf{Mitigation} \\
+\midrule
+VLM API rate-limited or unavailable & Medium & Tier~1: Gemini 2.5 Flash (tested in eval, CER~0.118). Tier~2: Qwen2.5-VL-7B (open-weight, runs on A100, supports Spanish); will benchmark during community bonding. Tier~3: InternVL2 as last-resort local fallback. \\
+LoRA overfitting & Medium & Early stopping, dropout, synthetic augmentation. \\
+Library breaking changes & High & Docker with pinned versions; CI/CD compatibility tests. \\
+GPU constraints & Low & University cluster; Colab Pro; gradient accumulation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════
+%  13. POST-GSOC
+% ═══════════════════════════════════════════════════════════════
+\section{Post-GSoC Plans}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Maintenance:} Bug fixes, dependency updates, community support.
+    \item \textbf{Annotation tool:} Complete development if not finished during GSoC.
+    \item \textbf{Publication:} Collaborate with mentors on a paper for ICDAR or Digital Humanities venues.
+    \item \textbf{Extension:} Adapt pipeline to other historical languages (Latin, Portuguese, Arabic).
+    \item \textbf{Community:} Documentation and tutorials for future GSoC contributors.
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════
+%  14. REFERENCES
+% ═══════════════════════════════════════════════════════════════
+\section{References}
+
+\begin{enumerate}[leftmargin=1.5em, label={[\arabic*]}]
+    \item M.~Li \textit{et al.}, ``TrOCR: Transformer-based Optical Character Recognition with Pre-trained Models,'' \textit{arXiv:2109.10282}, 2021.
+    
+    \item V.~Paruchuri, ``Surya: Multilingual Document OCR Toolkit,'' GitHub, 2024. \url{https://github.com/VikParuchuri/surya}
+    
+    \item Y.~Baek \textit{et al.}, ``Character Region Awareness for Text Detection,'' \textit{IEEE/CVF CVPR}, pp.~9365--9374, 2019.
+    
+    \item Google DeepMind, ``Gemini: A Family of Highly Capable Multimodal Models,'' \textit{arXiv:2312.11805}, 2024.
+    
+    \item E.~J.~Hu \textit{et al.}, ``LoRA: Low-Rank Adaptation of Large Language Models,'' \textit{ICLR}, 2022.
+    
+    \item S.~Singh, ``Automating Text Recognition and Transliteration of Historical Documents with Convolutional-Recurrent Architectures,'' HumanAI GSoC 2024.
+    
+    \item U.~Rai, ``TrOCR Fine-Tuning for Historical Spanish OCR,'' HumanAI GSoC 2024.
+    
+    \item S.~Gupta, ``Pix2Pix GAN for Historical Document Augmentation,'' HumanAI GSoC 2024.
+    
+    \item A.~Sen, ``Historical Spanish Document OCR: A Hybrid Transformer and VLM Pipeline,'' RenAIssance Evaluation Task Report, March 2026. \url{https://github.com/evenindividual04/gsoc2026-humanai-renaissance}
+
+    \item HumanAI, ``RenAIssance: Text Recognition with Transformer Models and LLM/VLM Integration,'' GSoC 2026. \url{https://humanai.foundation/gsoc/2026/proposal_OCR2.html}
+
+    \item D.~Coquenet \textit{et al.}, ``DAN: a Segmentation-free Document Attention Network for Handwritten Document Recognition,'' \textit{IEEE T-PAMI}, vol.~45, no.~7, pp.~8227--8243, 2023.
+
+    \item H.~Wang \textit{et al.}, ``Qwen2.5-VL Technical Report,'' \textit{arXiv:2502.13923}, 2025.
+\end{enumerate}
+
+\end{document}
