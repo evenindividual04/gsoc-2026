@@ -1,0 +1,32 @@
+{
+  "cluster_id": "deeplense",
+  "org": "ML4SCI",
+  "project_title": "Diffusion Models for Gravitational Lensing (DEEPLENSE)",
+  "repo_url": "",
+  "project_page_url": "https://ml4sci.org/gsoc/2026/proposal_DEEPLENSE.html",
+  "mentors": [],
+  "tech_stack": ["Python", "PyTorch", "diffusers", "NumPy", "Astropy"],
+  "key_papers": [],
+  "test_task": {
+    "received": false,
+    "spec_file": null,
+    "deadline": null,
+    "status": "not_started",
+    "submission_file": null,
+    "notes": ""
+  },
+  "baselines": [],
+  "our_best_result": {
+    "metric": "",
+    "value": null,
+    "experiment_id": "",
+    "notes": ""
+  },
+  "differentiators": [
+    "Physics background enables understanding lensing geometry and physical constraints",
+    "Face Sentinel project shows experience with image-based deep learning"
+  ],
+  "repo_intel_summary": "",
+  "proposal_version": "v0",
+  "notes": "Most competitive cluster — DEEPLENSE has many applicants. Must stand out. Consider flow matching or score-based approach as differentiator vs. standard DDPM. Evaluate: SSIM, FID, and lensing-specific metrics."
+}

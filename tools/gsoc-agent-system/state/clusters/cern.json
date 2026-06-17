@@ -1,0 +1,29 @@
+{
+  "cluster_id": "cern",
+  "org": "CERN-HSF",
+  "project_title": "TBD — awaiting org announcements",
+  "repo_url": "",
+  "project_page_url": "https://hepsoftwarefoundation.org/gsoc/2026/",
+  "mentors": [],
+  "tech_stack": [],
+  "key_papers": [],
+  "test_task": {
+    "received": false,
+    "spec_file": null,
+    "deadline": null,
+    "status": "not_started",
+    "submission_file": null,
+    "notes": ""
+  },
+  "baselines": [],
+  "our_best_result": {
+    "metric": "",
+    "value": null,
+    "experiment_id": "",
+    "notes": ""
+  },
+  "differentiators": [],
+  "repo_intel_summary": "",
+  "proposal_version": "v0",
+  "notes": "Review 39 CERN-HSF proposals post-announcements. Filter by: ML/DL heavy, physics domain alignment, reasonable timeline. Select one project before starting research."
+}

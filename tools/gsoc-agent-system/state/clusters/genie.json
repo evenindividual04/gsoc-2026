@@ -1,0 +1,32 @@
+{
+  "cluster_id": "genie",
+  "org": "ML4SCI",
+  "project_title": "Deep Graph Anomaly Detection (GENIE)",
+  "repo_url": "",
+  "project_page_url": "https://ml4sci.org/gsoc/2026/proposal_GENIE.html",
+  "mentors": [],
+  "tech_stack": ["Python", "PyTorch", "PyTorch Geometric", "NetworkX"],
+  "key_papers": [],
+  "test_task": {
+    "received": false,
+    "spec_file": null,
+    "deadline": null,
+    "status": "not_started",
+    "submission_file": null,
+    "notes": ""
+  },
+  "baselines": [],
+  "our_best_result": {
+    "metric": "",
+    "value": null,
+    "experiment_id": "",
+    "notes": ""
+  },
+  "differentiators": [
+    "SAGE project background — existing GNN anomaly detection experience",
+    "Physics domain knowledge for interpreting anomaly signals in HEP context"
+  ],
+  "repo_intel_summary": "",
+  "proposal_version": "v0",
+  "notes": "Anmol has directly relevant experience via SAGE (GNN anomaly detection). Lead this as strongest cluster."
+}
